@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/u2847016792-byte/cerbos-iam-boundary-ci/internal/catalog"
 	"github.com/u2847016792-byte/cerbos-iam-boundary-ci/internal/inventory"
+	"github.com/u2847016792-byte/cerbos-iam-boundary-ci/internal/review"
 )
 
 func main() {
@@ -22,16 +24,26 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) == 0 || (args[0] != "validate" && args[0] != "inventory") {
-		return fmt.Errorf("usage: matrixci <validate|inventory> [flags]")
+	if len(args) == 0 || (args[0] != "validate" && args[0] != "inventory" && args[0] != "review") {
+		return fmt.Errorf("usage: matrixci <validate|inventory|review> [flags]")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	catalogPath := fs.String("catalog", "security/matrices/catalog.json", "matrix catalog")
 	revisionPath := fs.String("revision-file", "security/cerbos-revision.txt", "pinned Cerbos revision")
 	var sourceDir, outputPath *string
+	var baseSourceDir, baseRevision, baseCatalogPath, decisionPath, markdownPath *string
 	if args[0] == "inventory" {
 		sourceDir = fs.String("source-dir", "", "pinned Cerbos checkout")
 		outputPath = fs.String("output", "-", "JSON output path, or - for stdout")
+	}
+	if args[0] == "review" {
+		baseSourceDir = fs.String("base-source-dir", "", "base Cerbos checkout")
+		sourceDir = fs.String("head-source-dir", "", "head Cerbos checkout")
+		baseRevision = fs.String("base-revision", "", "base Cerbos commit SHA")
+		baseCatalogPath = fs.String("base-catalog", "", "matrix catalog from base CI repository commit")
+		decisionPath = fs.String("decisions", "security/matrices/code_decisions.json", "source coverage decisions")
+		outputPath = fs.String("output", "artifacts/source-review.json", "JSON report")
+		markdownPath = fs.String("markdown", "artifacts/source-review.md", "Markdown summary")
 	}
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -53,6 +65,55 @@ func run(args []string) error {
 	}
 	if args[0] == "validate" {
 		fmt.Printf("catalog valid: %d boundaries, %d matrices, %d scenarios at %s\n", c.Counts.Boundaries, c.Counts.Matrices, c.Counts.Scenarios, pin)
+		return nil
+	}
+	if args[0] == "review" {
+		if *sourceDir == "" || *baseSourceDir == "" || *baseRevision == "" || *baseCatalogPath == "" {
+			return fmt.Errorf("review requires --base-source-dir, --head-source-dir, --base-revision and --base-catalog")
+		}
+		if err := verifyCheckout(*baseSourceDir, *baseRevision); err != nil {
+			return fmt.Errorf("base checkout: %w", err)
+		}
+		if err := verifyCheckout(*sourceDir, pin); err != nil {
+			return fmt.Errorf("head checkout: %w", err)
+		}
+		previous, err := catalog.Load(*baseCatalogPath)
+		if err != nil {
+			return fmt.Errorf("base catalog: %w", err)
+		}
+		if err := previous.Validate(*baseRevision); err != nil {
+			return fmt.Errorf("base catalog: %w", err)
+		}
+		baseUnits, err := inventory.ScanTree(*baseSourceDir)
+		if err != nil {
+			return fmt.Errorf("base source: %w", err)
+		}
+		headUnits, err := inventory.ScanTree(*sourceDir)
+		if err != nil {
+			return fmt.Errorf("head source: %w", err)
+		}
+		decisions, err := loadDecisions(*decisionPath)
+		if err != nil {
+			return err
+		}
+		report, err := review.Build(baseUnits, headUnits, decisions, c, previous, *baseRevision, pin)
+		if err != nil {
+			return err
+		}
+		data, err := json.MarshalIndent(report, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := writeReport(*outputPath, append(data, '\n')); err != nil {
+			return err
+		}
+		if err := writeReport(*markdownPath, []byte(review.Markdown(report))); err != nil {
+			return err
+		}
+		fmt.Printf("source review: %d changed, %d accepted, %d REVIEW_REQUIRED\n", report.ChangedCount, report.AcceptedCount, report.ReviewRequiredCount)
+		if !report.Complete {
+			return fmt.Errorf("source coverage needs review; see %s", *outputPath)
+		}
 		return nil
 	}
 	if *sourceDir == "" {
@@ -82,6 +143,31 @@ func run(args []string) error {
 	}
 	fmt.Printf("wrote %d Cerbos source files to %s\n", len(result.Files), *outputPath)
 	return nil
+}
+
+func loadDecisions(path string) (review.DecisionFile, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return review.DecisionFile{}, fmt.Errorf("open decisions: %w", err)
+	}
+	defer f.Close()
+	dec := json.NewDecoder(f)
+	dec.DisallowUnknownFields()
+	var result review.DecisionFile
+	if err := dec.Decode(&result); err != nil {
+		return result, fmt.Errorf("decode decisions: %w", err)
+	}
+	if err := dec.Decode(new(any)); err != io.EOF {
+		return result, fmt.Errorf("decisions contain trailing JSON")
+	}
+	return result, nil
+}
+
+func writeReport(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
 }
 
 func verifyCheckout(sourceDir, pin string) error {

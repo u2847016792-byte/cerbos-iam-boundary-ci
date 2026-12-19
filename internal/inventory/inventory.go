@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/u2847016792-byte/cerbos-iam-boundary-ci/internal/catalog"
 )
@@ -69,12 +70,17 @@ func Scan(c catalog.Catalog, sourceDir string) (Inventory, error) {
 		if err != nil {
 			return Inventory{}, fmt.Errorf("read source %q: %w", ref, err)
 		}
+		file := File{Path: ref, SHA256: digest(content), Units: make([]Unit, 0)}
+		if !strings.HasSuffix(ref, ".go") {
+			file.Units = append(file.Units, Unit{Symbol: "<file>", SHA256: file.SHA256})
+			result.Files = append(result.Files, file)
+			continue
+		}
 		fset := token.NewFileSet()
 		parsed, err := parser.ParseFile(fset, filePath, content, parser.ParseComments)
 		if err != nil {
 			return Inventory{}, fmt.Errorf("parse source %q: %w", ref, err)
 		}
-		file := File{Path: ref, SHA256: digest(content), Units: make([]Unit, 0)}
 		seen := make(map[string]bool)
 		for _, decl := range parsed.Decls {
 			fn, ok := decl.(*ast.FuncDecl)

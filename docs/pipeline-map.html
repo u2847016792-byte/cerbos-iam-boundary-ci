@@ -78,10 +78,10 @@
     .button-mock.blue { background: #25578e; border-color: #5388c6; }
     .clickpath { color: var(--cyan); font-weight: 750; }
     .fork { border-left: 3px solid var(--amber); background: #30271f; border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: .83rem; color: #ffe0ad; margin-top: 13px; }
-    .planned { margin-top: 17px; padding: 16px; border: 1px dashed #a7794b; border-radius: 12px; background: #251f20; }
-    .planned h3 { margin: 0 0 8px; color: var(--amber); font-size: 1rem; }
-    .planned p { margin: 0 0 9px; font-size: .86rem; }
-    .planned p:last-child { margin-bottom: 0; }
+    .coverage { margin: 0 0 17px; padding: 16px; border: 1px solid #3c8b87; border-radius: 12px; background: #102b32; }
+    .coverage h3 { margin: 0 0 8px; color: var(--green); font-size: 1rem; }
+    .coverage p { margin: 0 0 9px; font-size: .86rem; }
+    .coverage p:last-child { margin-bottom: 0; }
     .plan-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 10px 0; }
     .plan-flow span:not(.arrow) { border: 1px solid #76583e; background: #342a26; border-radius: 7px; padding: 5px 8px; color: #ffdfa9; font-size: .78rem; font-weight: 700; }
     .decisions { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
@@ -146,7 +146,15 @@
       <section class="step" aria-labelledby="s3">
         <div class="num">03</div>
         <div class="card">
-          <div class="card-head"><h2 id="s3">GitHub Actions запускает текущий CI</h2><p class="cue">Запуск автоматический при открытии или обновлении PR.</p></div>
+          <div class="card-head"><h2 id="s3">GitHub Actions запускает CI</h2><p class="cue">Запуск автоматический при открытии или обновлении PR.</p></div>
+          <aside class="coverage" aria-label="Действующая проверка покрытия изменённого Cerbos">
+            <h3>Проверка отпечатков · до сборки</h3>
+            <p>Если PR меняет закреплённую версию Cerbos, CI сравнивает base и head: <strong>path + symbol</strong> называют участок кода, <strong>SHA-256</strong> отличает его новую версию. Новые файлы тоже попадают в обзор.</p>
+            <div class="plan-flow" aria-label="Путь при отсутствии решения"><span>Новый fingerprint</span><span class="arrow">→</span><span>REVIEW_REQUIRED</span><span class="arrow">→</span><span>разработчик зовёт ИИ-агента</span><span class="arrow">→</span><span>новый коммит PR</span><span class="arrow">→</span><span>повторный CI</span></div>
+            <p>Агент предлагает одно из <strong>4 решений о покрытии</strong>:</p>
+            <div class="decisions" aria-label="Четыре варианта решения о покрытии"><code>existing_rule</code><code>add_variant</code><code>new_matrix</code><code>not_security</code></div>
+            <p>Человек проверяет предложение. Точное решение в журнале пропускает сборку и 48 сценариев. Это не статусы тестов: в полном аудите сценарий получает <strong>PASS</strong>, <strong>FAIL</strong> или обоснованный <strong>SKIP</strong>.</p>
+          </aside>
           <div class="source-grid">
             <div class="mini"><b>Каталог</b><small>18 матриц / 48 ID</small></div>
             <div class="mini"><b>SHA-256</b><small>снимок IAM кода</small></div>
@@ -155,14 +163,6 @@
           </div>
           <div class="check">✓ JSON-отчёт и артефакты <span>→ на странице Actions видны PASS/FAIL и доказательства</span></div>
           <div class="fork">Если первый блок из 3 сценариев падает, текущий workflow не запускает оставшиеся 45. Полный PASS по 48 показывается только после полного успешного прогона.</div>
-          <aside class="planned" aria-label="Планируемый слой проверки покрытия изменённого кода">
-            <h3>Следующий слой · ещё не включён в CI</h3>
-            <p>Если PR меняет версию Cerbos, сравниваем base и head: <strong>path + symbol</strong> называют участок кода, <strong>SHA-256</strong> отличает его новую версию. Проверяем журнал решений; новые и изменённые участки не должны теряться.</p>
-            <div class="plan-flow" aria-label="Планируемая последовательность обзора"><span>Новый fingerprint</span><span class="arrow">→</span><span>REVIEW_REQUIRED</span><span class="arrow">→</span><span>разработчик зовёт ИИ-агента</span><span class="arrow">→</span><span>новый коммит PR</span><span class="arrow">→</span><span>повторный CI</span></div>
-            <p>Агент предлагает одно из <strong>4 решений о покрытии</strong>:</p>
-            <div class="decisions" aria-label="Четыре варианта решения о покрытии"><code>existing_rule</code><code>add_variant</code><code>new_matrix</code><code>not_security</code></div>
-            <p>Человек проверяет предложение. Это не статусы тестов: в полном аудите сценарий получает <strong>PASS</strong>, <strong>FAIL</strong> или обоснованный <strong>SKIP</strong>. Текущий локальный CI не ставит SKIP автоматически.</p>
-          </aside>
         </div>
       </section>
 
@@ -202,7 +202,7 @@
   </main>
 
   <footer class="wrap note">
-    <p>Карта отражает текущий workflow. SHA-256 сейчас фиксирует состояние исходников; автоматическое сравнение с прошлым снимком ещё не включено.</p>
+    <p>Карта отражает workflow этой ветки PR. Gate сравнивает закреплённые версии Cerbos; смысл решения о покрытии проверяет человек. CD здесь нет.</p>
     <p><a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/blob/main/.github/workflows/ci-foundation.yml">Исходный workflow</a> · <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci">Репозиторий</a></p>
   </footer>
 </body>

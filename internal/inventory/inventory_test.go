@@ -61,3 +61,15 @@ func TestRejectsMalformedGoSource(t *testing.T) {
 		t.Fatalf("expected parse error, got %v", err)
 	}
 }
+
+func TestNonGoSourceRefGetsFileFingerprint(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/test\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := catalog.Catalog{Matrices: []catalog.Matrix{{SourceRefs: []string{"go.mod"}}}}
+	got, err := Scan(c, root)
+	if err != nil || len(got.Files) != 1 || len(got.Files[0].Units) != 1 || got.Files[0].Units[0].Symbol != "<file>" || got.Files[0].Units[0].SHA256 != got.Files[0].SHA256 {
+		t.Fatalf("expected a file-level module fingerprint, got %+v: %v", got, err)
+	}
+}

@@ -17,6 +17,7 @@ jobs:
       - name: Check out this repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Go
@@ -37,6 +38,32 @@ jobs:
           revision=$(tr -d '\n' < security/cerbos-revision.txt)
           printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
 
+      - name: Find base Cerbos revision and catalog
+        id: base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_REVISION: ${{ steps.pin.outputs.revision }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            base_commit="$PR_BASE_SHA"
+          elif [ "$EVENT_NAME" = push ] && [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            base_commit="$PUSH_BEFORE_SHA"
+          else
+            base_commit=$(git rev-parse HEAD)
+          fi
+          git cat-file -e "$base_commit^{commit}"
+          base_revision=$(git show "$base_commit:security/cerbos-revision.txt" | tr -d '\r\n')
+          mkdir -p artifacts
+          git show "$base_commit:security/matrices/catalog.json" > artifacts/base-catalog.json
+          printf 'revision=%s\n' "$base_revision" >> "$GITHUB_OUTPUT"
+          if [ "$base_revision" = "$HEAD_REVISION" ]; then
+            echo 'pin_changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'pin_changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check out pinned Cerbos source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,8 +72,35 @@ jobs:
           path: upstream/cerbos
           persist-credentials: false
 
+      - name: Check out base Cerbos source when pin changed
+        if: steps.base.outputs.pin_changed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cerbos/cerbos
+          ref: ${{ steps.base.outputs.revision }}
+          path: upstream/cerbos-base
+          persist-credentials: false
+
       - name: Inventory IAM source
         run: go run ./cmd/matrixci inventory --source-dir upstream/cerbos --output artifacts/source-inventory.json
+
+      - name: Review changed Cerbos source units
+        env:
+          PIN_CHANGED: ${{ steps.base.outputs.pin_changed }}
+          BASE_REVISION: ${{ steps.base.outputs.revision }}
+        run: |
+          base_dir=upstream/cerbos
+          if [ "$PIN_CHANGED" = true ]; then
+            base_dir=upstream/cerbos-base
+          fi
+          go run ./cmd/matrixci review \
+            --base-source-dir "$base_dir" \
+            --head-source-dir upstream/cerbos \
+            --base-revision "$BASE_REVISION" \
+            --base-catalog artifacts/base-catalog.json \
+            --decisions security/matrices/code_decisions.json \
+            --output artifacts/source-review.json \
+            --markdown artifacts/source-review.md
 
       - name: Build Cerbos from pinned source
         working-directory: upstream/cerbos
@@ -74,6 +128,9 @@ jobs:
           name: cerbos-iam-evidence
           path: |
             artifacts/source-inventory.json
+            artifacts/base-catalog.json
+            artifacts/source-review.json
+            artifacts/source-review.md
             artifacts/default-deny-results.json
             artifacts/default-deny-server.log
             artifacts/full-iam-results.json
@@ -86,7 +143,12 @@ jobs:
       - name: Explain scope of this job
         if: always()
         run: |
-          echo 'This job validates 18 matrix definitions, inventories source hashes, and attempts all 48 catalog scenarios against a fresh Cerbos build.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This job validates 18 matrix definitions, reviews changed Cerbos source units, and attempts all 48 catalog scenarios after coverage review passes.' >> "$GITHUB_STEP_SUMMARY"
+          if test -f artifacts/source-review.md; then
+            cat artifacts/source-review.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No source coverage report was produced; check failed steps.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           if test -f artifacts/full-iam-results.json; then
             python3 -c 'import json; r=json.load(open("artifacts/full-iam-results.json")); print("Scenarios: {} PASS, {} FAIL; complete={}".format(r["passed_count"], r["failed_count"], r["complete"]))' >> "$GITHUB_STEP_SUMMARY"
           else

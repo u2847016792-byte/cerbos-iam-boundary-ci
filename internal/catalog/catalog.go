@@ -209,8 +209,9 @@ func (c Catalog) Validate(pinnedRevision string) error {
 
 func SafeSourcePath(ref string) error {
 	if ref == "" || path.IsAbs(ref) || strings.Contains(ref, `\`) || path.Clean(ref) != ref ||
-		ref == ".." || strings.HasPrefix(ref, "../") || !strings.HasSuffix(ref, ".go") {
-		return fmt.Errorf("unsafe or unsupported Go source path %q", ref)
+		ref == ".." || strings.HasPrefix(ref, "../") ||
+		!(strings.HasSuffix(ref, ".go") || strings.HasSuffix(ref, ".proto") || path.Base(ref) == "go.mod" || path.Base(ref) == "go.sum") {
+		return fmt.Errorf("unsafe or unsupported source path %q", ref)
 	}
 	return nil
 }

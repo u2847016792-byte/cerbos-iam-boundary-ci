@@ -14,8 +14,14 @@ upstream repository and does not change upstream product code.
 
 The CI job validates the catalog of 18 matrices and 48 scenarios, then checks
 out the Cerbos commit in `security/cerbos-revision.txt`. It computes SHA-256
-digests for every referenced Go file and each function or method in those
-files. It builds Cerbos from that checkout, starts local PDPs with synthetic
+digests for every referenced source file and each Go function or method in
+those files. Before building, it compares the pinned Cerbos source in the PR
+with the base branch: every changed production Go/proto source unit or module
+file needs an exact decision in `security/matrices/code_decisions.json`.
+Missing decisions produce `REVIEW_REQUIRED`, a failed CI job, and a source
+review artifact. A developer can invite an AI agent to propose a decision;
+the agent is not started automatically. Once review passes, CI builds Cerbos,
+starts local PDPs with synthetic
 policies, and runs all three scenarios in `CER-IAM-DEFAULT-DENY-01` against
 the real CheckResources HTTP API. A second runner checks the other 45 IDs
 using live HTTP/gRPC/AuthZEN/Admin API requests and selected native Go tests
@@ -28,8 +34,10 @@ Some scenarios are covered by selected upstream tests rather than an
 independent live oracle; the result is coverage of this catalog, not a claim
 that every IAM behavior or integration is secure. The known strict
 PlanResources/CheckResources missing-attribute divergence remains outside
-the catalog's full-attribute Plan/Check scenario. Automated change coverage
-gating and CD are separate future steps.
+the catalog's full-attribute Plan/Check scenario. The source coverage gate
+applies to changes in the **pinned Cerbos revision**; changes only to this CI
+repository do not create upstream source changes. It cannot prove the semantic
+adequacy of a decision, which still needs human review. CD is not implemented.
 
 For each source unit, the identity is the repository-relative path plus the Go
 function or method name. Its digest covers the exact source bytes from the
@@ -46,6 +54,7 @@ go test ./...
 python3 -m unittest discover -s scripts -p 'test_*.py'
 go run ./cmd/matrixci validate
 go run ./cmd/matrixci inventory --source-dir ../cerbos --output artifacts/source-inventory.json
+go run ./cmd/matrixci review --base-source-dir ../cerbos --head-source-dir ../cerbos --base-revision "$(cat security/cerbos-revision.txt)" --base-catalog security/matrices/catalog.json --output artifacts/source-review.json --markdown artifacts/source-review.md
 (cd ../cerbos && go build -o ../cerbos-iam-boundary-ci/artifacts/cerbos ./cmd/cerbos)
 python3 scripts/run_default_deny.py --binary artifacts/cerbos --source-dir ../cerbos --output artifacts/default-deny-results.json
 python3 scripts/run_remaining.py --binary artifacts/cerbos --source-dir ../cerbos --first-report artifacts/default-deny-results.json --output artifacts/full-iam-results.json
