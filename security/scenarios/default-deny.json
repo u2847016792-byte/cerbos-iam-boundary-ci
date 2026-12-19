@@ -1,0 +1,26 @@
+{
+  "matrix_id": "CER-IAM-DEFAULT-DENY-01",
+  "cases": [
+    {
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-P1",
+      "principal": {"id": "reader-1", "roles": ["reader"]},
+      "resource": {"kind": "audit_demo", "id": "doc-1"},
+      "action": "view",
+      "expected_effect": "EFFECT_ALLOW"
+    },
+    {
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-N1",
+      "principal": {"id": "reader-1", "roles": ["reader"]},
+      "resource": {"kind": "no_such_demo_policy", "id": "doc-2"},
+      "action": "view",
+      "expected_effect": "EFFECT_DENY"
+    },
+    {
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-N2",
+      "principal": {"id": "reader-1", "roles": ["reader"]},
+      "resource": {"kind": "audit_demo", "id": "doc-1"},
+      "action": "edit",
+      "expected_effect": "EFFECT_DENY"
+    }
+  ]
+}

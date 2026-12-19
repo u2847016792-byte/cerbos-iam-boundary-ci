@@ -1,3 +1,5 @@
 /artifacts/
 /upstream/
 /.cache/
+__pycache__/
+*.pyc

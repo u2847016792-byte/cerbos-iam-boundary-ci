@@ -1,4 +1,4 @@
-name: CI foundation (no IAM verdict)
+name: Cerbos IAM CI (first matrix)
 
 on:
   pull_request:
@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  catalog-and-inventory:
+  catalog-inventory-and-default-deny:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Check out this repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,6 +28,7 @@ jobs:
       - name: Test tooling and validate catalog
         run: |
           go test ./...
+          python3 -m unittest discover -s scripts -p 'test_*.py'
           go run ./cmd/matrixci validate
 
       - name: Read pinned Cerbos revision
@@ -47,14 +48,30 @@ jobs:
       - name: Inventory IAM source
         run: go run ./cmd/matrixci inventory --source-dir upstream/cerbos --output artifacts/source-inventory.json
 
-      - name: Upload source inventory
+      - name: Build Cerbos from pinned source
+        working-directory: upstream/cerbos
+        run: go build -o ../../artifacts/cerbos ./cmd/cerbos
+
+      - name: Run DEFAULT-DENY matrix against local PDP
+        run: |
+          python3 scripts/run_default_deny.py \
+            --binary artifacts/cerbos \
+            --source-dir upstream/cerbos \
+            --output artifacts/default-deny-results.json
+
+      - name: Upload source inventory and matrix evidence
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cerbos-source-inventory
-          path: artifacts/source-inventory.json
-          if-no-files-found: error
+          name: cerbos-iam-evidence
+          path: |
+            artifacts/source-inventory.json
+            artifacts/default-deny-results.json
+            artifacts/default-deny-server.log
+          if-no-files-found: warn
 
       - name: Explain scope of this job
+        if: always()
         run: |
-          echo 'This job validates the catalog and inventories source hashes only.' >> "$GITHUB_STEP_SUMMARY"
-          echo 'It does not execute IAM scenarios or issue an IAM security verdict.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This job validates 18 matrix definitions, inventories source hashes, and runs the 3 DEFAULT-DENY scenarios against a fresh Cerbos PDP.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The other 45 catalog scenarios are not executed by this job; no full IAM audit verdict is issued.' >> "$GITHUB_STEP_SUMMARY"
