@@ -150,10 +150,10 @@
           <aside class="coverage" aria-label="Действующая проверка покрытия изменённого Cerbos">
             <h3>Проверка отпечатков · до сборки</h3>
             <p>Если PR меняет закреплённую версию Cerbos, CI сравнивает base и head: <strong>path + symbol</strong> называют участок кода, <strong>SHA-256</strong> отличает его новую версию. Новые файлы тоже попадают в обзор.</p>
-            <div class="plan-flow" aria-label="Путь при отсутствии решения"><span>Новый fingerprint</span><span class="arrow">→</span><span>REVIEW_REQUIRED</span><span class="arrow">→</span><span>разработчик зовёт ИИ-агента</span><span class="arrow">→</span><span>новый коммит PR</span><span class="arrow">→</span><span>повторный CI</span></div>
-            <p>Агент предлагает одно из <strong>4 решений о покрытии</strong>:</p>
+            <div class="plan-flow" aria-label="Путь при отсутствии решения"><span>Новый fingerprint</span><span class="arrow">→</span><span>REVIEW_REQUIRED</span><span class="arrow">→</span><span>разбор человеком или приглашённым агентом</span><span class="arrow">→</span><span>новый коммит PR</span><span class="arrow">→</span><span>повторный CI</span></div>
+            <p>Для изменения выбирают одно из <strong>4 решений о покрытии</strong>:</p>
             <div class="decisions" aria-label="Четыре варианта решения о покрытии"><code>existing_rule</code><code>add_variant</code><code>new_matrix</code><code>not_security</code></div>
-            <p>Человек проверяет предложение. Точное решение в журнале пропускает сборку и 48 сценариев. Это не статусы тестов: в полном аудите сценарий получает <strong>PASS</strong>, <strong>FAIL</strong> или обоснованный <strong>SKIP</strong>.</p>
+            <p>Человек проверяет решение. Точная запись в журнале открывает путь к сборке и 48 сценариям. Это не статусы тестов: в полном аудите сценарий получает <strong>PASS</strong>, <strong>FAIL</strong> или обоснованный <strong>SKIP</strong>.</p>
           </aside>
           <div class="source-grid">
             <div class="mini"><b>Каталог</b><small>18 матриц / 48 ID</small></div>
@@ -195,14 +195,14 @@
         <div class="card">
           <div class="card-head"><h2 id="s6">CI повторяется на main</h2><p class="cue">Merge создаёт push в main, а он запускает тот же workflow.</p></div>
           <div class="endbar"><span class="branch">main</span><span class="arrow">→</span><strong>Actions: новый запуск</strong><span class="arrow">→</span><span class="badge">48 PASS при полном успехе</span></div>
-          <p class="micro">Посмотри <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pull/1">уже слитый PR №1</a> и <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50480633929">его успешный CI после Merge</a>.</p>
+          <p class="micro">Последний пример: <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pull/2">слитый PR №2</a> и <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50552159903">успешный CI на main</a>.</p>
         </div>
       </section>
     </div>
   </main>
 
   <footer class="wrap note">
-    <p>Карта отражает workflow этой ветки PR. Gate сравнивает закреплённые версии Cerbos; смысл решения о покрытии проверяет человек. CD здесь нет.</p>
+    <p>Карта отражает workflow репозитория. Gate сравнивает закреплённые версии Cerbos; смысл решения о покрытии проверяет человек. CD здесь нет. Ветка main пока не защищена обязательным CI.</p>
     <p><a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/blob/main/.github/workflows/ci-foundation.yml">Исходный workflow</a> · <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci">Репозиторий</a></p>
   </footer>
 </body>
