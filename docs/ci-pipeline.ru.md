@@ -1,19 +1,28 @@
-# Как устроен Cerbos IAM Boundary CI
+# Cerbos IAM CI/CD: текущий workflow
 
 [Карта, видимая на GitHub](pipeline-map.webp) · [HTML-версия карты](pipeline-map.html) · [Сам workflow](../.github/workflows/ci-foundation.yml)
 
-Это отдельный репозиторий с проверками IAM поведения Cerbos. Исходный код Cerbos не меняется: CI берёт зафиксированный коммит, собирает локальный PDP и прогоняет сценарии из нашего каталога. Сейчас реализован **CI**. Автоматического развёртывания (**CD**) в репозитории нет.
+Это отдельный репозиторий с проверками IAM поведения Cerbos. Исходный код Cerbos не меняется: CI берёт зафиксированный коммит, собирает локальный PDP и прогоняет сценарии из нашего каталога. Реализован **CI** на 18 матриц и 48 сценариев. Автоматического развёртывания (**CD**) в репозитории нет.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Ветка с изменениями] --> B[Pull Request в main]
-    B --> C[Проверка отпечатков Cerbos]
+    B --> T[Тесты инструментов и проверка каталога]
+    T --> C[Проверка отпечатков Cerbos]
     C --> R{Актуальные решения о покрытии?}
-    R -- Нет --> E[REVIEW_REQUIRED: разобрать diff и обновить PR]
-    R -- Да --> D{48 сценариев прошли?}
-    D -- Нет --> E[Исправить ветку и повторить]
-    E --> C
-    D -- Да --> F[Просмотреть Files changed]
+    R -- Нет --> E[REVIEW_REQUIRED: разобрать diff]
+    E --> U[Решение и новый коммит в PR]
+    U --> B
+    R -- Да --> K[Собрать Cerbos из закреплённого коммита]
+    K --> D[Выполнить 3 сценария DEFAULT-DENY]
+    D --> P{Первые 3 получили PASS?}
+    P -- Нет --> X[FAIL или незавершённый прогон: исправить PR]
+    P -- Да --> L[Выполнить остальные 45 сценариев]
+    L --> Q{Все 48 получили PASS?}
+    Q -- Нет --> X[FAIL или незавершённый прогон: исправить PR]
+    X --> B
+    Q -- Да --> V[Опубликовать отчёт и evidence]
+    V --> F[Человек просматривает PR]
     F --> G[Approve при необходимости]
     G --> H[Merge pull request]
     H --> I[Push в main: CI запускается снова]
@@ -28,7 +37,7 @@ Workflow запускается на `pull_request`, на `push` в `main` и в
 | 1. Проверка инструментов и каталога | `go test ./...`, Python unit tests, `matrixci validate`. Проверяется структура 18 матриц и 48 сценариев. | [workflow](../.github/workflows/ci-foundation.yml), [каталог](../security/matrices/catalog.json), [валидатор](../cmd/matrixci/main.go) |
 | 2. Получение версии Cerbos | Читается конкретный SHA коммита, из которого далее собирается PDP. | [файл версии](../security/cerbos-revision.txt) |
 | 3. Снимок IAM кода | Checkout исходников Cerbos; `matrixci inventory` считает SHA-256 файлов и Go-функций, на которые ссылаются матрицы. | [инвентаризация](../internal/inventory/inventory.go), `artifacts/source-inventory.json` |
-| 4. Проверка покрытия изменений | Из `main` читаются прежний pin и каталог. При новом pin отдельно забирается прежний Cerbos. Обзор сравнивает исходные единицы двух версий с точными записями журнала; неизвестная единица даёт `REVIEW_REQUIRED` до сборки. | [обзор](../internal/review/review.go), [журнал решений](../security/matrices/code_decisions.json), `artifacts/source-review.json` и `.md` |
+| 4. Проверка покрытия изменений | Прежний pin и каталог читаются из базового коммита PR; при push в `main` — из коммита до push. При новом pin отдельно забирается прежний Cerbos. Обзор сравнивает исходные единицы двух версий с точными записями журнала; неизвестная единица даёт `REVIEW_REQUIRED` до сборки. | [обзор](../internal/review/review.go), [журнал решений](../security/matrices/code_decisions.json), `artifacts/source-review.json` и `.md` |
 | 5. Сборка | `go build` собирает локальный `cerbos` из этого коммита, если обзор прошёл. | [workflow](../.github/workflows/ci-foundation.yml), `artifacts/cerbos` |
 | 6. Первые 3 сценария | `CER-IAM-DEFAULT-DENY-01` проверяется через локальный PDP и настоящий CheckResources HTTP API. | [привязка сценариев](../security/scenarios/default-deny.json), [исполнитель](../scripts/run_default_deny.py), `artifacts/default-deny-results.json` |
 | 7. Остальные 45 | Второй исполнитель использует локальные PDP, живые HTTP/gRPC/AuthZEN/Admin запросы и выбранные штатные Go тесты Cerbos. Он сопоставляет доказательства с ID сценариев и формирует сводный отчёт по 48. | [карта доказательств](../security/scenarios/evidence-map.json), [исполнитель](../scripts/run_remaining.py), `artifacts/full-iam-results.json` |
@@ -82,7 +91,16 @@ flowchart LR
 2. Если в репозитории настроено ревью, допущенный ревьюер открывает **Files changed → Review changes → Approve**. Автор PR не может одобрить собственный PR. Approve здесь показан как возможный шаг, а не как уже настроенное обязательное правило.
 3. Когда проверки и правила репозитория разрешают слияние, внизу **Conversation** появляется **Merge pull request**. После слияния push в `main` запускает CI ещё раз.
 
-Для ориентира можно посмотреть [уже слитый PR №1](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pull/1) и [его успешный запуск после Merge](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50480633929).
+## Что уже подтверждено в GitHub
+
+| Этап | Результат |
+| --- | --- |
+| [PR №1](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pull/1): базовый CI с 48 сценариями | Слит в `main`; [прогон после Merge](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50480633929) прошёл. |
+| [PR №2](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pull/2): проверка отпечатков и карта пайплайна | Слит в `main`; [CI в PR](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50546198521) и [повторный CI на `main`](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50552159903) прошли. Итоговый merge-коммит: `6802fb5c928b0a71884f0da0a621147036814df3`. |
+
+В этих прогонах закреплённая версия Cerbos не менялась, поэтому обзор исходников нашёл 0 изменений. Путь `REVIEW_REQUIRED` при изменённом коде и принятие точного решения проверены отдельно на локальных тестовых версиях источников; реального PR с изменением Cerbos pin пока не было.
+
+На момент этих прогонов ветка `main` не защищена правилом GitHub (`protected=false`). Красный CI виден в PR, но сам по себе не запрещает Merge. Если команде нужен технический запрет на Merge при красном CI, владелец репозитория должен настроить обязательную проверку в правилах ветки. Показанный выше Approve также зависит от правил ревью репозитория.
 
 ## Что означает зелёный статус
 
