@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Cerbos IAM CI — карта от PR до Merge</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #101f33;
+      --panel-2: #142740;
+      --line: #315074;
+      --text: #edf5ff;
+      --muted: #a4bad2;
+      --blue: #70a9ff;
+      --cyan: #62dddf;
+      --green: #67ddb2;
+      --amber: #ffca7b;
+      --red: #ff8394;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 2%, #173c60 0, transparent 33rem),
+        radial-gradient(circle at 100% 20%, #123a49 0, transparent 27rem),
+        var(--bg);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: var(--cyan); text-underline-offset: .2em; }
+    a:hover { color: #b7ffff; }
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .wrap { width: min(1050px, calc(100% - 36px)); margin: 0 auto; }
+    header { padding: 45px 0 23px; }
+    .eyebrow { color: var(--cyan); font-size: .79rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { font-size: clamp(2.2rem, 5vw, 4.2rem); line-height: 1.08; letter-spacing: -.045em; margin: 12px 0; max-width: 860px; }
+    .lead { max-width: 690px; color: var(--muted); font-size: 1.1rem; margin: 0; }
+    .topline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
+    .tag { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #10233a; border-radius: 100px; padding: 6px 12px; font-size: .84rem; font-weight: 700; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--green); }
+    .tag.off .dot { background: var(--amber); }
+    .topline a { margin-left: auto; font-size: .9rem; }
+    .rail { position: relative; margin: 25px 0 36px; }
+    .rail::before { content: ""; position: absolute; top: 38px; bottom: 38px; left: 28px; width: 2px; background: linear-gradient(var(--blue), var(--cyan), var(--green)); opacity: .7; }
+    .step { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; margin: 0 0 16px; }
+    .num { z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; border: 1px solid #5b86b7; background: #132d4e; color: var(--blue); box-shadow: 0 0 0 6px var(--bg); font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .step:nth-child(3) .num, .step:nth-child(4) .num { color: var(--cyan); border-color: #3e9298; background: #10323d; }
+    .step:nth-child(5) .num, .step:nth-child(6) .num { color: var(--green); border-color: #439b82; background: #10352f; }
+    .card { min-width: 0; padding: 22px 24px; border: 1px solid #2b4566; border-radius: 21px; background: linear-gradient(130deg, #142842, var(--panel) 65%); box-shadow: 0 12px 30px #030c182d; }
+    .card-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 15px; margin-bottom: 15px; }
+    .card h2 { font-size: 1.32rem; margin: 0; letter-spacing: -.015em; }
+    .cue { color: var(--muted); font-size: .92rem; margin: 0; }
+    .micro { color: var(--muted); font-size: .82rem; }
+    .branch-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .branch { font: 700 .88rem ui-monospace, SFMono-Regular, Consolas, monospace; background: #0c1930; border: 1px solid #3d648f; border-radius: 8px; padding: 9px 12px; overflow-wrap: anywhere; }
+    .arrow { color: var(--cyan); font-size: 1.35rem; }
+    .gh { overflow: hidden; background: #0a1626; border: 1px solid #3b5068; border-radius: 11px; }
+    .gh-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 13px 15px 11px; border-bottom: 1px solid #2a405b; }
+    .gh-title { font-weight: 750; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: .76rem; font-weight: 800; border: 1px solid #448975; background: #12392e; color: #8af0c6; }
+    .badge.wait { border-color: #8a6743; background: #35281a; color: #ffd697; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px 17px; padding: 10px 15px; color: var(--muted); font-size: .84rem; }
+    .tabs .active { color: var(--text); font-weight: 800; border-bottom: 2px solid var(--cyan); }
+    .gh-body { padding: 15px; }
+    .gh-body p { margin: 0 0 12px; }
+    .gh-body p:last-child { margin-bottom: 0; }
+    .source-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .mini { min-width: 0; background: #14253a; border: 1px solid #294965; border-radius: 9px; padding: 10px; }
+    .mini b { display: block; color: var(--text); font-size: .83rem; }
+    .mini small { display: block; color: var(--muted); font-size: .75rem; margin-top: 2px; }
+    .run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .check { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-top: 12px; color: var(--green); font-size: .84rem; font-weight: 700; }
+    .check span { color: var(--muted); font-weight: 500; }
+    .button-mock { display: inline-block; background: #287b4d; border: 1px solid #45a46a; border-radius: 7px; color: white; font-size: .85rem; font-weight: 750; padding: 7px 12px; }
+    .button-mock.blue { background: #25578e; border-color: #5388c6; }
+    .clickpath { color: var(--cyan); font-weight: 750; }
+    .fork { border-left: 3px solid var(--amber); background: #30271f; border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: .83rem; color: #ffe0ad; margin-top: 13px; }
+    .endbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .endbar strong { font-size: 1.04rem; }
+    .endbar .arrow { margin: 0 3px; }
+    .note { border-top: 1px solid var(--line); padding: 24px 0 42px; color: var(--muted); font-size: .9rem; }
+    .note p { margin: 0 0 12px; }
+    .note p:last-child { margin: 0; }
+    @media (max-width: 700px) {
+      .wrap { width: min(100% - 24px, 1050px); }
+      header { padding-top: 27px; }
+      .topline a { margin-left: 0; }
+      .rail::before { left: 20px; }
+      .step { grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
+      .num { width: 42px; height: 42px; border-radius: 13px; font-size: .82rem; }
+      .card { padding: 17px 15px; border-radius: 15px; }
+      .source-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 400px) {
+      .source-grid { grid-template-columns: 1fr; }
+      .tabs { gap: 5px 9px; font-size: .76rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <div class="eyebrow">Cerbos / IAM boundary CI</div>
+    <h1>От изменения к проверенному Merge</h1>
+    <p class="lead">Живая последовательность нашего репозитория: где появляется Pull Request, что делает пайплайн и где в GitHub искать Approve и Merge.</p>
+    <div class="topline">
+      <span class="tag"><span class="dot"></span> CI работает · 18 матриц · 48 сценариев</span>
+      <span class="tag off"><span class="dot"></span> CD ещё не добавлен</span>
+      <a href="ci-pipeline.ru.md">Подробные шаги и файлы →</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="rail" aria-label="Шесть этапов от ветки до повторной проверки после слияния">
+      <section class="step" aria-labelledby="s1">
+        <div class="num">01</div>
+        <div class="card">
+          <div class="card-head"><h2 id="s1">Изменение в отдельной ветке</h2><p class="cue">Код, матрица или сценарий попадает в Git.</p></div>
+          <div class="branch-flow"><span class="branch">feature/iam-change</span><span class="arrow">→</span><span class="branch">main</span></div>
+          <p class="micro">Это лишь предложение изменений: в <code>main</code> они пока не попали.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s2">
+        <div class="num">02</div>
+        <div class="card">
+          <div class="card-head"><h2 id="s2">Открываем Pull Request</h2><p class="cue">Тут изменения становятся видны для просмотра.</p></div>
+          <div class="gh" aria-label="Схематичный вид страницы Pull Request GitHub">
+            <div class="gh-top"><span class="badge">Open</span><span class="gh-title">Предложение: IAM проверки</span><span class="micro">feature/iam-change → main</span></div>
+            <div class="tabs"><span class="active">Conversation</span><span>Commits</span><span>Checks</span><span>Files changed</span></div>
+            <div class="gh-body"><p>На вкладке <strong>Conversation</strong> видно обсуждение и итог проверок. Во <strong>Files changed</strong> можно посмотреть точные изменения.</p><a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pulls">Открыть список PR в репозитории →</a></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s3">
+        <div class="num">03</div>
+        <div class="card">
+          <div class="card-head"><h2 id="s3">GitHub Actions запускает CI</h2><p class="cue">Запуск автоматический при открытии или обновлении PR.</p></div>
+          <div class="source-grid">
+            <div class="mini"><b>Каталог</b><small>18 матриц / 48 ID</small></div>
+            <div class="mini"><b>SHA-256</b><small>снимок IAM кода</small></div>
+            <div class="mini"><b>Локальный PDP</b><small>сборка Cerbos</small></div>
+            <div class="mini"><b>Сценарии</b><small>сначала 3, затем 45</small></div>
+          </div>
+          <div class="check">✓ JSON-отчёт и артефакты <span>→ на странице Actions видны PASS/FAIL и доказательства</span></div>
+          <div class="fork">Если первый блок из 3 сценариев падает, текущий workflow не запускает оставшиеся 45. Полный PASS по 48 показывается только после полного успешного прогона.</div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s4">
+        <div class="num">04</div>
+        <div class="card">
+          <div class="card-head"><h2 id="s4">Смотрим diff и, если нужно, одобряем</h2><p class="cue">Approve делает допущенный ревьюер, если ревью используется.</p></div>
+          <div class="gh" aria-label="Схематичный вид вкладки Files changed">
+            <div class="gh-top"><span class="gh-title">Pull Request</span><span class="micro">Просмотр изменений</span></div>
+            <div class="tabs"><span>Conversation</span><span>Commits</span><span>Checks</span><span class="active">Files changed</span></div>
+            <div class="gh-body"><p><span class="clickpath">Files changed → Review changes →</span> <span class="button-mock blue">Approve</span></p><p class="micro">Автор PR не может одобрить собственный PR. Обязательное одобрение зависит от правил репозитория.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s5">
+        <div class="num">05</div>
+        <div class="card">
+          <div class="card-head"><h2 id="s5">Нажимаем Merge</h2><p class="cue">После разрешённых проверок и ревью ветка вливается в main.</p></div>
+          <div class="gh" aria-label="Схематичный вид кнопки Merge на вкладке Conversation">
+            <div class="gh-top"><span class="badge">Open</span><span class="gh-title">Pull Request</span></div>
+            <div class="tabs"><span class="active">Conversation</span><span>Commits</span><span>Checks</span><span>Files changed</span></div>
+            <div class="gh-body"><p><span class="clickpath">Conversation → блок слияния внизу →</span> <span class="button-mock">Merge pull request</span></p><p class="micro">Кнопка доступна только при соблюдении прав и правил репозитория.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s6">
+        <div class="num">06</div>
+        <div class="card">
+          <div class="card-head"><h2 id="s6">CI повторяется на main</h2><p class="cue">Merge создаёт push в main, а он запускает тот же workflow.</p></div>
+          <div class="endbar"><span class="branch">main</span><span class="arrow">→</span><strong>Actions: новый запуск</strong><span class="arrow">→</span><span class="badge">48 PASS при полном успехе</span></div>
+          <p class="micro">Посмотри <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/pull/1">уже слитый PR №1</a> и <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/50480633929">его успешный CI после Merge</a>.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap note">
+    <p>Карта отражает текущий workflow. SHA-256 сейчас фиксирует состояние исходников; автоматическое сравнение с прошлым снимком ещё не включено.</p>
+    <p><a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/blob/main/.github/workflows/ci-foundation.yml">Исходный workflow</a> · <a href="https://github.com/u2847016792-byte/cerbos-iam-boundary-ci">Репозиторий</a></p>
+  </footer>
+</body>
+</html>

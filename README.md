@@ -1,5 +1,8 @@
 # Cerbos IAM Boundary CI
 
+**[Карта пайплайна: от PR до Merge](docs/pipeline-map.html)** ·
+**[Подробная схема и шаги на русском](docs/ci-pipeline.ru.md)**
+
 This repository checks IAM boundary rules against a pinned revision of the
 [Cerbos PDP](https://github.com/cerbos/cerbos). It is separate from the Cerbos
 upstream repository and does not change upstream product code.
