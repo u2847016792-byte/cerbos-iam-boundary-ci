@@ -1,6 +1,6 @@
 # Как устроен Cerbos IAM Boundary CI
 
-[Открыть визуальную карту](pipeline-map.html) · [Сам workflow](../.github/workflows/ci-foundation.yml)
+[Карта, видимая на GitHub](pipeline-map.webp) · [HTML-версия карты](pipeline-map.html) · [Сам workflow](../.github/workflows/ci-foundation.yml)
 
 Это отдельный репозиторий с проверками IAM поведения Cerbos. Исходный код Cerbos не меняется: CI берёт зафиксированный коммит, собирает локальный PDP и прогоняет сценарии из нашего каталога. Сейчас реализован **CI**. Автоматического развёртывания (**CD**) в репозитории нет.
 
