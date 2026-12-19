@@ -12,6 +12,13 @@ class RemainingScenarioTests(unittest.TestCase):
         self.assertEqual(len(rows), 45)
         self.assertEqual(len({row["id"] for row in rows}), 45)
 
+    def test_cel_error_has_its_own_oracle(self):
+        rows = {row["id"]: row for row in load_bindings()}
+        positive = rows["CER-IAM-CEL-ERROR-01-P1"]["evidence"][0]
+        negative = rows["CER-IAM-CEL-ERROR-01-N1"]["evidence"][0]
+        self.assertEqual(positive["test"], "TestCheck/case_53")
+        self.assertEqual(negative["file"], "cel-error-results.json")
+
     def test_native_test_pattern_is_exact(self):
         self.assertEqual(test_pattern({"TestCheck/case_01", "TestCheck/case_03"}),
                          "^(TestCheck)$/^(case_01|case_03)$")

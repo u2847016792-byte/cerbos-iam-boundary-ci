@@ -120,6 +120,7 @@ def run_live(binary, source, go_tool, work, environment):
             for name, argv, cwd in [
                 ("live-smoke", [sys.executable, str(ROOT / "scripts/live_smoke.py")], ROOT),
                 ("live-jwt", [sys.executable, str(ROOT / "scripts/live_jwt.py")], ROOT),
+                ("live-cel-error", [sys.executable, str(ROOT / "scripts/live_cel_error.py")], ROOT),
                 ("live-api-parity", [str(go_tool), "run", str(ROOT / "scripts/_go/live_api_parity.go")], source),
             ]:
                 steps.append(run_command(name, argv, cwd, env, work))
@@ -172,7 +173,7 @@ def run_native(rows, source, go_tool, work, environment):
     for (package, parent), tests in sorted(native_groups(rows).items()):
         name = "native-" + parent.lower().replace("_", "-")
         path = work / (name + ".jsonl")
-        argv = [str(go_tool), "test", "-json", "-count=1", "-run", test_pattern(tests), "./" + package]
+        argv = [str(go_tool), "test", "-tags=tests", "-json", "-count=1", "-run", test_pattern(tests), "./" + package]
         step = run_command(name, argv, source, environment, work, timeout=1200)
         # Keep the exact Go test stream for review, including failures and skips.
         log_path = work / (name + ".log")

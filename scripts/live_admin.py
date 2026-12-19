@@ -30,8 +30,12 @@ def request(method, path, body=None, user=None, password=None):
             data = response.read()
             return response.status, json.loads(data) if data else {}
     except HTTPError as error:
-        error.read()
-        return error.code, {}
+        data = error.read()
+        try:
+            payload = json.loads(data) if data else {}
+        except json.JSONDecodeError:
+            payload = data.decode("utf-8", errors="replace")
+        return error.code, payload
 
 
 def decision():
@@ -83,6 +87,16 @@ for _ in range(25):
         break
     time.sleep(0.2)
 assert results["after_update"] == "EFFECT_ALLOW", results
+
+for label, user, password in [
+    ("without_credentials_after_update", None, None),
+    ("wrong_credentials_after_update", "local-audit", "wrong"),
+]:
+    status, payload = request("GET", "/admin/policies", user=user, password=password)
+    results[label] = status
+    body = json.dumps(payload, ensure_ascii=False)
+    results[label + "_leaked_policy"] = any(marker in body for marker in ("audit_dynamic", "resourcePolicy", "apiVersion"))
+    assert status == 401 and not results[label + "_leaked_policy"], results
 
 results["invalid_update_status"], _ = request(
     "POST", "/admin/policy", {"policies": [{"apiVersion": "api.cerbos.dev/v1"}]}, "local-audit", PASSWORD
