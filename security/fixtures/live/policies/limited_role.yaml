@@ -1,0 +1,9 @@
+apiVersion: api.cerbos.dev/v1
+rolePolicy:
+  role: limited
+  version: default
+  rules:
+    - resource: audit_role_constraint
+      allowActions: [view]
+    - resource: audit_role_claim
+      allowActions: [view, edit]

@@ -1,0 +1,94 @@
+name: Cerbos IAM boundary CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog-inventory-and-default-deny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Test tooling and validate catalog
+        run: |
+          go test ./...
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          go run ./cmd/matrixci validate
+
+      - name: Read pinned Cerbos revision
+        id: pin
+        run: |
+          revision=$(tr -d '\n' < security/cerbos-revision.txt)
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+
+      - name: Check out pinned Cerbos source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cerbos/cerbos
+          ref: ${{ steps.pin.outputs.revision }}
+          path: upstream/cerbos
+          persist-credentials: false
+
+      - name: Inventory IAM source
+        run: go run ./cmd/matrixci inventory --source-dir upstream/cerbos --output artifacts/source-inventory.json
+
+      - name: Build Cerbos from pinned source
+        working-directory: upstream/cerbos
+        run: go build -o ../../artifacts/cerbos ./cmd/cerbos
+
+      - name: Run DEFAULT-DENY matrix against local PDP
+        run: |
+          python3 scripts/run_default_deny.py \
+            --binary artifacts/cerbos \
+            --source-dir upstream/cerbos \
+            --output artifacts/default-deny-results.json
+
+      - name: Run remaining 45 IAM scenarios
+        run: |
+          python3 scripts/run_remaining.py \
+            --binary artifacts/cerbos \
+            --source-dir upstream/cerbos \
+            --first-report artifacts/default-deny-results.json \
+            --output artifacts/full-iam-results.json
+
+      - name: Upload source inventory and matrix evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cerbos-iam-evidence
+          path: |
+            artifacts/source-inventory.json
+            artifacts/default-deny-results.json
+            artifacts/default-deny-server.log
+            artifacts/full-iam-results.json
+            artifacts/remaining-evidence/*.json
+            artifacts/remaining-evidence/*.jsonl
+            artifacts/remaining-evidence/*.log
+            artifacts/remaining-evidence/audit.ndjson
+          if-no-files-found: warn
+
+      - name: Explain scope of this job
+        if: always()
+        run: |
+          echo 'This job validates 18 matrix definitions, inventories source hashes, and attempts all 48 catalog scenarios against a fresh Cerbos build.' >> "$GITHUB_STEP_SUMMARY"
+          if test -f artifacts/full-iam-results.json; then
+            python3 -c 'import json; r=json.load(open("artifacts/full-iam-results.json")); print("Scenarios: {} PASS, {} FAIL; complete={}".format(r["passed_count"], r["failed_count"], r["complete"]))' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No full scenario report was produced; check failed steps.' >> "$GITHUB_STEP_SUMMARY"
+          fi

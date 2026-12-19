@@ -1,0 +1,11 @@
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: default
+  resource: audit_cel_error
+  rules:
+    - actions: [view]
+      effect: EFFECT_ALLOW
+      roles: [reader]
+      condition:
+        match:
+          expr: request.resource.attr.amount > 1000

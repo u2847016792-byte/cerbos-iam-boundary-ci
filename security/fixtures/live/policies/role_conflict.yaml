@@ -1,0 +1,17 @@
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: default
+  resource: audit_role_conflict
+  rules:
+    - actions: [view]
+      effect: EFFECT_ALLOW
+      roles: [reader]
+    - actions: [view]
+      effect: EFFECT_DENY
+      roles: [restricted]
+    - actions: [approve]
+      effect: EFFECT_ALLOW
+      roles: [manager]
+    - actions: [approve]
+      effect: EFFECT_DENY
+      roles: [manager]

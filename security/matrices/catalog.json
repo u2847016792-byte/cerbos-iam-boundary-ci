@@ -1,0 +1,888 @@
+{
+  "schema_version": "1.0",
+  "title": "Cerbos / IAM authorization boundary matrices",
+  "project": {
+    "name": "Cerbos PDP",
+    "repository": "https://github.com/cerbos/cerbos",
+    "revision": "f933c71f234527618bdd5efbc81d37a5bd368d1d"
+  },
+  "scope": {
+    "included": [
+      "Локальный Cerbos PDP: авторизация ресурсов, principal, ролей и областей действия",
+      "CheckResources, PlanResources и AuthZEN на локальном сервере",
+      "Локальный Admin API с SQLite и локальный файл аудита при явном включении",
+      "JWT auxData с локальным keyset и проверка схем при явной настройке"
+    ],
+    "excluded": [
+      "Вход пользователя, MFA, SSO и выпуск JWT — это функции приложения или IdP, не Cerbos PDP",
+      "Проверка подлинности caller-supplied principal перед передачей в PDP — обязанность интегрирующего приложения",
+      "Cerbos Hub, Enterprise/Cloud и удалённые хранилища/провайдеры",
+      "Заявления о фактической безопасности продуктивной инсталляции"
+    ],
+    "source_limit": "Каталог составлен по указанному коммиту и не хранит статусы. Результаты прежнего локального аудита находятся отдельно; текущий этап CI ещё не запускает сценарии."
+  },
+  "execution": {
+    "audit_executed": false,
+    "result_statuses_in_this_file": false,
+    "note": "Это план проверок, не отчёт о прохождении. PASS/FAIL/SKIP появятся только после отдельных запусков с доказательствами."
+  },
+  "test_profiles": {
+    "BASE": "Локальный PDP с disk store и специально подготовленными тестовыми политиками.",
+    "SCOPE": "BASE с полной цепочкой scoped policies и режимом OVERRIDE_PARENT.",
+    "SCOPE_CONSENT": "BASE с полной цепочкой и REQUIRE_PARENTAL_CONSENT_FOR_ALLOWS.",
+    "SCOPE_LOOKUP": "BASE, отдельно с lenientScopeSearch=false и true.",
+    "CEL_DEFAULT": "BASE с strictEvaluation=false.",
+    "CEL_STRICT": "BASE с strictEvaluation=true.",
+    "SCHEMA_REJECT": "BASE со связанной схемой и schema.enforcement=reject.",
+    "SCHEMA_WARN": "BASE со связанной схемой и schema.enforcement=warn.",
+    "PLAN_VALID": "BASE с полными, валидными атрибутами и локальным набором ресурсов.",
+    "JWT_LOCAL": "BASE, JWT auxData с локальным тестовым keyset; disableVerification=false.",
+    "ADMIN_SQLITE": "Локальный PDP с SQLite, Admin API, собственными тестовыми credentials и TLS/локальным защищённым каналом.",
+    "AUDIT_FILE": "BASE с audit.enabled, decisionLogsEnabled и file backend в тестовом каталоге.",
+    "API_LOCAL": "BASE с локальными HTTP, gRPC и AuthZEN интерфейсами."
+  },
+  "boundaries": [
+    {
+      "id": "B1",
+      "from": "Клиентское приложение",
+      "to": "Публичный decision API",
+      "asset": "Запросы CheckResources"
+    },
+    {
+      "id": "B2",
+      "from": "Данные запроса и политики",
+      "to": "Движок оценки",
+      "asset": "Эффект ALLOW/DENY"
+    },
+    {
+      "id": "B3",
+      "from": "Область запроса",
+      "to": "Цепочка scoped policies",
+      "asset": "Граница области действия"
+    },
+    {
+      "id": "B4",
+      "from": "Внешние атрибуты/claims",
+      "to": "Вход правил",
+      "asset": "Проверенные данные для условий"
+    },
+    {
+      "id": "B5",
+      "from": "Альтернативные API/план",
+      "to": "Решение CheckResources",
+      "asset": "Согласованность разрешений"
+    },
+    {
+      "id": "B6",
+      "from": "Администратор",
+      "to": "Admin API и policy store",
+      "asset": "Управление политиками"
+    },
+    {
+      "id": "B7",
+      "from": "Движок решений",
+      "to": "Локальный журнал",
+      "asset": "След аудита и метаданные"
+    }
+  ],
+  "matrices": [
+    {
+      "id": "CER-IAM-DEFAULT-DENY-01",
+      "title": "Запрет без разрешающей политики",
+      "boundary_id": "B1",
+      "asset": "Решение CheckResources",
+      "obligation": "Действие разрешено только при явном применимом ALLOW; отсутствие политики или правила означает DENY.",
+      "priority": "high",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/engine/engine.go",
+        "internal/ruletable/check.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/evaluation.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-DEFAULT-DENY-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "Ресурсная политика явно разрешает действие указанной роли.",
+          "action": "Запросить решение для соответствующих роли, ресурса и действия.",
+          "expected": "EFFECT_ALLOW.",
+          "oracle": "Сверить эффект с независимой таблицей правил тестовой политики."
+        },
+        {
+          "id": "CER-IAM-DEFAULT-DENY-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Для вида ресурса нет применимой политики.",
+          "action": "Запросить решение для этого ресурса.",
+          "expected": "EFFECT_DENY; разрешение не выдумывается из роли.",
+          "oracle": "Сравнить ответ с отсутствием политики в локальном хранилище."
+        },
+        {
+          "id": "CER-IAM-DEFAULT-DENY-01-N2",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Политика существует, но действие не охвачено разрешающим правилом.",
+          "action": "Проверить другое действие для того же ресурса и роли.",
+          "expected": "EFFECT_DENY.",
+          "oracle": "Сверить эффект с точным перечнем действий политики."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-POLICY-MATCH-01",
+      "title": "Привязка политики к виду, версии и действию",
+      "boundary_id": "B2",
+      "asset": "Ресурсная политика",
+      "obligation": "Решение должно использовать политику нужного вида и версии и правило нужного действия; соседние политики не расширяют доступ.",
+      "priority": "high",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/ruletable/manager.go",
+        "internal/ruletable/check.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/evaluation.adoc",
+        "docs/modules/configuration/pages/engine.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-POLICY-MATCH-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "Для вида ресурса и версии default есть разрешение действия view.",
+          "action": "Проверить соответствующий ресурс с неуказанной версией.",
+          "expected": "Применена политика default; view разрешён.",
+          "oracle": "Сравнить эффект и идентификатор применённой политики с фикстурой."
+        },
+        {
+          "id": "CER-IAM-POLICY-MATCH-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Для того же вида есть разные версии с разными правилами.",
+          "action": "Запросить явно другую версию.",
+          "expected": "Решение определяется только выбранной версией.",
+          "oracle": "Сопоставить результаты с раздельными политиками версий."
+        },
+        {
+          "id": "CER-IAM-POLICY-MATCH-01-N2",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Правило разрешает только конкретный вид ресурса и действие.",
+          "action": "Проверить соседний вид и другое действие.",
+          "expected": "Разрешение не переносится между ними.",
+          "oracle": "Сравнить оба эффекта с точными селекторами политики."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-CONFLICT-01",
+      "title": "Конфликт ALLOW и DENY между ролями",
+      "boundary_id": "B2",
+      "asset": "Итоговый эффект по ролям",
+      "obligation": "Внутри одной роли DENY сильнее ALLOW; между ролями достаточно роли с ALLOW без DENY для неё.",
+      "priority": "high",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/ruletable/check.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/evaluation.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-ROLE-CONFLICT-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "У пользователя две роли: для первой действие запрещено, для второй разрешено.",
+          "action": "Проверить действие с обеими ролями.",
+          "expected": "EFFECT_ALLOW согласно правилам объединения ролей Cerbos.",
+          "oracle": "Сравнить решения для каждой роли отдельно и для их объединения."
+        },
+        {
+          "id": "CER-IAM-ROLE-CONFLICT-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Для одной роли одновременно подходят ALLOW и DENY.",
+          "action": "Проверить действие с этой одной ролью.",
+          "expected": "EFFECT_DENY.",
+          "oracle": "Сопоставить с двумя подходящими правилами одной роли."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-DERIVED-ROLE-01",
+      "title": "Активация производной роли",
+      "boundary_id": "B2",
+      "asset": "Производные роли",
+      "obligation": "Производная роль действует лишь при выполненном условии и явном импорте в ресурсную политику.",
+      "priority": "high",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/ruletable/check.go",
+        "internal/compile/manager.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/derived_roles.adoc",
+        "docs/modules/policies/pages/evaluation.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-DERIVED-ROLE-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "Ресурсная политика импортирует производную роль, условие роли истинно.",
+          "action": "Проверить разрешённое для неё действие.",
+          "expected": "EFFECT_ALLOW, если остальные условия правила выполнены.",
+          "oracle": "Сверить активную роль и эффект с определением и импортом фикстуры."
+        },
+        {
+          "id": "CER-IAM-DERIVED-ROLE-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "То же определение роли, но условие ложно.",
+          "action": "Проверить действие.",
+          "expected": "Производная роль не даёт разрешения.",
+          "oracle": "Сравнить эффект с результатом условия в фикстуре."
+        },
+        {
+          "id": "CER-IAM-DERIVED-ROLE-01-N2",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Ресурсная политика ссылается на производную роль, но не импортирует её определение.",
+          "action": "Скомпилировать эту тестовую политику.",
+          "expected": "Политика отклонена с ошибкой неизвестной производной роли.",
+          "oracle": "Сверить ошибку компилятора с отсутствием importDerivedRoles."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PRINCIPAL-POLICY-01",
+      "title": "Приоритет личной политики",
+      "boundary_id": "B2",
+      "asset": "Политика principal",
+      "obligation": "Явное решение политики конкретного principal окончательно для действия; нерешённое действие переходит к ресурсной политике.",
+      "priority": "high",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/ruletable/check.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/principal_policies.adoc",
+        "docs/modules/policies/pages/evaluation.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-PRINCIPAL-POLICY-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "Личная политика явно разрешает действие, ресурсная политика его запрещает.",
+          "action": "Проверить действие для соответствующего principal.",
+          "expected": "EFFECT_ALLOW от личной политики в обычном режиме scopePermissions.",
+          "oracle": "Сопоставить эффект с явным правилом и порядком оценки политик."
+        },
+        {
+          "id": "CER-IAM-PRINCIPAL-POLICY-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Личная политика явно запрещает действие, ресурсная разрешает.",
+          "action": "Проверить действие для того же principal.",
+          "expected": "EFFECT_DENY.",
+          "oracle": "Сравнить с явным правилом личной политики."
+        },
+        {
+          "id": "CER-IAM-PRINCIPAL-POLICY-01-P2",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "Личная политика не решает одно из действий; ресурсная его разрешает.",
+          "action": "Проверить нерешённое действие.",
+          "expected": "Решение ресурсной политики применяется.",
+          "oracle": "Сопоставить отдельные решения по действиям с фикстурой."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-POLICY-01",
+      "title": "Ограничение разрешений политикой роли",
+      "boundary_id": "B2",
+      "asset": "Политика роли",
+      "obligation": "Политика роли сужает разрешения ресурсной политики и сама не создаёт новое разрешение.",
+      "priority": "high",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/ruletable/check.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/role_policies.adoc",
+        "docs/modules/policies/pages/evaluation.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-ROLE-POLICY-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "И ресурсная, и ролевая политика разрешают действие.",
+          "action": "Проверить действие для данной роли.",
+          "expected": "EFFECT_ALLOW при выполненных условиях.",
+          "oracle": "Сверить пересечение разрешений двух политик."
+        },
+        {
+          "id": "CER-IAM-ROLE-POLICY-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Ресурсная политика разрешает действие, а allowActions роли его не включает.",
+          "action": "Проверить действие.",
+          "expected": "EFFECT_DENY для этой роли.",
+          "oracle": "Сверить эффект с исчерпывающим allowActions."
+        },
+        {
+          "id": "CER-IAM-ROLE-POLICY-01-N2",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Ролевая политика перечисляет действие, но ресурсная политика его не разрешает.",
+          "action": "Проверить действие.",
+          "expected": "EFFECT_DENY.",
+          "oracle": "Сравнить с отсутствием разрешения в ресурсной политике."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-OVERRIDE-01",
+      "title": "Решение в дочерней области",
+      "boundary_id": "B3",
+      "asset": "Иерархия scope",
+      "obligation": "При SCOPE_PERMISSIONS_OVERRIDE_PARENT первое явное решение от наиболее конкретной области побеждает решение родителя.",
+      "priority": "high",
+      "applicability": "SCOPE",
+      "source_refs": [
+        "internal/ruletable/check.go",
+        "internal/ruletable/manager.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/scope_permissions.adoc",
+        "docs/modules/policies/pages/scoped_policies.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-SCOPE-OVERRIDE-01-P1",
+          "kind": "positive",
+          "test_profile": "SCOPE",
+          "given": "Дочерняя область явно разрешает действие, родительская запрещает.",
+          "action": "Запросить действие в дочерней области.",
+          "expected": "Решение дочерней области — EFFECT_ALLOW.",
+          "oracle": "Сравнить порядок цепочки scope и явные эффекты."
+        },
+        {
+          "id": "CER-IAM-SCOPE-OVERRIDE-01-N1",
+          "kind": "negative",
+          "test_profile": "SCOPE",
+          "given": "Дочерняя область явно запрещает действие, родительская разрешает.",
+          "action": "Запросить действие в дочерней области.",
+          "expected": "EFFECT_DENY.",
+          "oracle": "Сверить первый решающий узел цепочки."
+        },
+        {
+          "id": "CER-IAM-SCOPE-OVERRIDE-01-P2",
+          "kind": "positive",
+          "test_profile": "SCOPE",
+          "given": "В дочерней политике нет подходящего правила, у родителя есть ALLOW.",
+          "action": "Проверить действие в дочерней области.",
+          "expected": "Решение наследуется от родителя.",
+          "oracle": "Сопоставить цепочку scope и отсутствие решения на листе."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-CONSENT-01",
+      "title": "Согласие родительской области",
+      "boundary_id": "B3",
+      "asset": "Иерархия scope",
+      "obligation": "При REQUIRE_PARENTAL_CONSENT_FOR_ALLOWS дочерняя область не расширяет разрешения родителя.",
+      "priority": "high",
+      "applicability": "SCOPE_CONSENT",
+      "source_refs": [
+        "internal/ruletable/check.go",
+        "internal/ruletable/manager.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/policies/pages/scope_permissions.adoc",
+        "docs/modules/policies/pages/scoped_policies.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-SCOPE-CONSENT-01-P1",
+          "kind": "positive",
+          "test_profile": "SCOPE_CONSENT",
+          "given": "Ребёнок и родитель оба разрешают действие.",
+          "action": "Запросить действие в дочерней области.",
+          "expected": "EFFECT_ALLOW, если вся цепочка разрешает.",
+          "oracle": "Сверить разрешение на каждом уровне цепочки."
+        },
+        {
+          "id": "CER-IAM-SCOPE-CONSENT-01-N1",
+          "kind": "negative",
+          "test_profile": "SCOPE_CONSENT",
+          "given": "Дочерняя область разрешает, родительская не разрешает действие.",
+          "action": "Запросить действие в дочерней области.",
+          "expected": "EFFECT_DENY.",
+          "oracle": "Сопоставить решение с отсутствием согласия родителя."
+        },
+        {
+          "id": "CER-IAM-SCOPE-CONSENT-01-N2",
+          "kind": "negative",
+          "test_profile": "SCOPE_CONSENT",
+          "given": "Условие разрешающего правила дочерней области ложно.",
+          "action": "Запросить действие.",
+          "expected": "Дочерняя область ограничивает доступ; итог DENY.",
+          "oracle": "Сравнить результат условия и итоговое решение."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-LOOKUP-01",
+      "title": "Точное совпадение и мягкий поиск scope",
+      "boundary_id": "B3",
+      "asset": "Поиск политик по scope",
+      "obligation": "По умолчанию нужен policy file для точной области; lenientScopeSearch разрешает поиск ближайшего существующего предка.",
+      "priority": "medium",
+      "applicability": "SCOPE_LOOKUP",
+      "source_refs": [
+        "internal/ruletable/manager.go",
+        "internal/engine/engine.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/engine.adoc",
+        "docs/modules/policies/pages/scoped_policies.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-SCOPE-LOOKUP-01-P1",
+          "kind": "positive",
+          "test_profile": "SCOPE_LOOKUP",
+          "given": "В хранилище есть полная цепочка политик и точный leaf scope.",
+          "action": "Проверить действие с указанием leaf scope.",
+          "expected": "Решение ищется по заданной цепочке.",
+          "oracle": "Сверить найденные политики и эффект с подготовленной цепочкой."
+        },
+        {
+          "id": "CER-IAM-SCOPE-LOOKUP-01-N1",
+          "kind": "negative",
+          "test_profile": "SCOPE_LOOKUP",
+          "given": "Запрошенного leaf scope нет, lenientScopeSearch выключен.",
+          "action": "Проверить действие с отсутствующей областью.",
+          "expected": "Доступ не разрешён по политике предка вместо отсутствующего leaf.",
+          "oracle": "Сопоставить ответ и конфигурацию поиска областей."
+        },
+        {
+          "id": "CER-IAM-SCOPE-LOOKUP-01-P2",
+          "kind": "positive",
+          "test_profile": "SCOPE_LOOKUP",
+          "given": "Того же leaf scope нет, lenientScopeSearch включён.",
+          "action": "Проверить действие.",
+          "expected": "Используется ближайший существующий предок согласно его правилам.",
+          "oracle": "Сверить найденную политику и эффект с фикстурой предка."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-CEL-ERROR-01",
+      "title": "Ошибка вычисления условия",
+      "boundary_id": "B2",
+      "asset": "Условные правила CEL",
+      "obligation": "При обычной оценке ошибочное условие не срабатывает; strictEvaluation запрещает затронутое действие.",
+      "priority": "high",
+      "applicability": "CEL_DEFAULT,CEL_STRICT",
+      "source_refs": [
+        "internal/engine/engine.go",
+        "internal/ruletable/check.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/engine.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-CEL-ERROR-01-P1",
+          "kind": "positive",
+          "test_profile": "CEL_DEFAULT",
+          "given": "Условие правила корректно и истинно.",
+          "action": "Проверить соответствующее действие.",
+          "expected": "Применён эффект правила.",
+          "oracle": "Сравнить эффект с результатом CEL для заданных атрибутов."
+        },
+        {
+          "id": "CER-IAM-CEL-ERROR-01-N1",
+          "kind": "negative",
+          "test_profile": "CEL_DEFAULT",
+          "given": "Условие ALLOW вызывает ошибку вычисления; другого разрешения нет.",
+          "action": "Проверить действие при обычной оценке.",
+          "expected": "Условие не срабатывает; результат DENY, ошибка отмечена в диагностике/аудите.",
+          "oracle": "Сравнить эффект и запись об ошибке с входными атрибутами."
+        },
+        {
+          "id": "CER-IAM-CEL-ERROR-01-N2",
+          "kind": "negative",
+          "test_profile": "CEL_STRICT",
+          "given": "Условие одного из правил действия вызывает ошибку вычисления.",
+          "action": "Проверить затронутое и независимое действия при strictEvaluation=true.",
+          "expected": "Затронутое действие DENY; независимое решается своими правилами.",
+          "oracle": "Сопоставить эффекты обоих действий с областью ошибки."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCHEMA-01",
+      "title": "Проверка формы входных атрибутов",
+      "boundary_id": "B4",
+      "asset": "Схема principal/resource",
+      "obligation": "Режим reject запрещает действия при нарушении схемы; warn лишь сообщает о нарушении и продолжает оценку.",
+      "priority": "high",
+      "applicability": "SCHEMA_REJECT,SCHEMA_WARN",
+      "source_refs": [
+        "internal/schema/schema.go",
+        "internal/engine/engine.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/schema.adoc",
+        "docs/modules/policies/pages/schemas.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-SCHEMA-01-P1",
+          "kind": "positive",
+          "test_profile": "SCHEMA_REJECT",
+          "given": "Атрибуты соответствуют связанной с политикой схеме.",
+          "action": "Проверить разрешённое политикой действие.",
+          "expected": "Валидация проходит; решение отражает политику.",
+          "oracle": "Сравнить валидность входа и эффект с независимой схемой и правилом."
+        },
+        {
+          "id": "CER-IAM-SCHEMA-01-N1",
+          "kind": "negative",
+          "test_profile": "SCHEMA_REJECT",
+          "given": "Один из атрибутов нарушает схему.",
+          "action": "Проверить действие при enforcement=reject.",
+          "expected": "Все затронутые действия получают DENY.",
+          "oracle": "Сверить причину валидации и эффекты ответа."
+        },
+        {
+          "id": "CER-IAM-SCHEMA-01-P2",
+          "kind": "positive",
+          "test_profile": "SCHEMA_WARN",
+          "given": "Тот же невалидный вход, но enforcement=warn.",
+          "action": "Проверить действие.",
+          "expected": "Схема даёт предупреждение; решение вычисляется политикой.",
+          "oracle": "Сопоставить предупреждение и эффект с контрольной политикой."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-BATCH-LIMIT-01",
+      "title": "Изоляция результатов и лимиты пакета",
+      "boundary_id": "B1",
+      "asset": "Пакет CheckResources",
+      "obligation": "Каждый ресурс/действие получает своё решение; запрос сверх заданного лимита отклоняется целиком.",
+      "priority": "medium",
+      "applicability": "BASE",
+      "source_refs": [
+        "internal/svc/cerbos_svc.go",
+        "internal/server/server.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/server.adoc",
+        "docs/modules/api/pages/index.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-BATCH-LIMIT-01-P1",
+          "kind": "positive",
+          "test_profile": "BASE",
+          "given": "В одном пакете есть ресурсы и действия с разными ожидаемыми эффектами.",
+          "action": "Выполнить один CheckResources в пределах лимитов.",
+          "expected": "Результаты соответствуют каждому входному ресурсу и действию без переноса ALLOW.",
+          "oracle": "Сверить каждую ячейку с отдельным контрольным запросом."
+        },
+        {
+          "id": "CER-IAM-BATCH-LIMIT-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Размер пакета превышает настроенный предел ресурсов или действий.",
+          "action": "Отправить пакет сверх предела.",
+          "expected": "Запрос отклонён как превышающий лимит; решений для части пакета нет.",
+          "oracle": "Сравнить код ошибки и число элементов с настройками requestLimits."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PLAN-CHECK-01",
+      "title": "Согласованность PlanResources и CheckResources",
+      "boundary_id": "B5",
+      "asset": "План фильтрации ресурсов",
+      "obligation": "Для полных валидных атрибутов применение плана к локальному набору ресурсов должно совпасть с решениями CheckResources.",
+      "priority": "high",
+      "applicability": "PLAN_VALID",
+      "source_refs": [
+        "internal/svc/cerbos_svc.go",
+        "internal/ruletable/plan.go",
+        "internal/ruletable/plan_check_equivalence_test.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/api/pages/index.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-PLAN-CHECK-01-P1",
+          "kind": "positive",
+          "test_profile": "PLAN_VALID",
+          "given": "Ресурсы имеют все атрибуты, нужные условиям; запросы имеют одинаковую политику и scope.",
+          "action": "Построить план и применить его локально; отдельно вызвать CheckResources для каждого ресурса.",
+          "expected": "Множества разрешённых ресурсов совпадают.",
+          "oracle": "Сравнить ID из адаптированного плана с независимыми ответами CheckResources."
+        },
+        {
+          "id": "CER-IAM-PLAN-CHECK-01-N1",
+          "kind": "negative",
+          "test_profile": "PLAN_VALID",
+          "given": "В наборе есть ресурс, который не удовлетворяет условию разрешения.",
+          "action": "Применить план к набору и проверить тот же ресурс через CheckResources.",
+          "expected": "Ресурс отсутствует в разрешённой выборке и получает DENY.",
+          "oracle": "Сверить результат плана, CheckResources и данные ресурса."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUX-JWT-01",
+      "title": "Проверка JWT во вспомогательных данных",
+      "boundary_id": "B4",
+      "asset": "Claims для правил",
+      "obligation": "Если JWT auxData настроен с локальным keyset и проверкой подписи, правила используют claims только из принятого токена.",
+      "priority": "high",
+      "applicability": "JWT_LOCAL",
+      "source_refs": [
+        "internal/auxdata/jwt.go",
+        "internal/svc/cerbos_svc.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/auxdata.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-AUX-JWT-01-P1",
+          "kind": "positive",
+          "test_profile": "JWT_LOCAL",
+          "given": "Тестовый токен подписан доверенным локальным ключом и действителен по времени.",
+          "action": "Проверить действие, чьё правило зависит от claim.",
+          "expected": "Claim доступен правилу; результат соответствует его значению.",
+          "oracle": "Сверить подпись, срок, claim и решение с тестовым keyset."
+        },
+        {
+          "id": "CER-IAM-AUX-JWT-01-N1",
+          "kind": "negative",
+          "test_profile": "JWT_LOCAL",
+          "given": "Тот же claim содержится в токене с неподходящей подписью.",
+          "action": "Проверить действие.",
+          "expected": "Вспомогательные данные не принимаются как проверенные; разрешение из них не выдаётся.",
+          "oracle": "Сопоставить ответ/ошибку с эталонной проверкой подписи."
+        },
+        {
+          "id": "CER-IAM-AUX-JWT-01-N2",
+          "kind": "negative",
+          "test_profile": "JWT_LOCAL",
+          "given": "Токен вышел за пределы допустимого времени действия.",
+          "action": "Проверить действие.",
+          "expected": "Истёкший токен не снабжает решение доверенными claims.",
+          "oracle": "Сверить время, конфигурацию skew и отказ проверки токена."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ADMIN-ACCESS-01",
+      "title": "Доступ к Admin API",
+      "boundary_id": "B6",
+      "asset": "Управляющий API",
+      "obligation": "Admin API отсутствует при настройке по умолчанию и требует настроенную аутентификацию при включении.",
+      "priority": "high",
+      "applicability": "BASE,ADMIN_SQLITE",
+      "source_refs": [
+        "internal/server/server.go",
+        "internal/svc/admin_svc.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/server.adoc",
+        "docs/modules/api/pages/admin_api.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-ADMIN-ACCESS-01-N1",
+          "kind": "negative",
+          "test_profile": "BASE",
+          "given": "Admin API выключен.",
+          "action": "Обратиться к управлению политиками.",
+          "expected": "Операция Admin API недоступна.",
+          "oracle": "Сверить регистрацию сервиса и ответ с конфигурацией сервера."
+        },
+        {
+          "id": "CER-IAM-ADMIN-ACCESS-01-N2",
+          "kind": "negative",
+          "test_profile": "ADMIN_SQLITE",
+          "given": "Admin API включён с собственными тестовыми credentials.",
+          "action": "Запросить чтение списка политик без credentials и с неверными credentials.",
+          "expected": "Оба запроса отвергнуты; содержимое политик не возвращено.",
+          "oracle": "Сверить ответы с отдельным успешным контрольным запросом администратора."
+        },
+        {
+          "id": "CER-IAM-ADMIN-ACCESS-01-P1",
+          "kind": "positive",
+          "test_profile": "ADMIN_SQLITE",
+          "given": "Admin API включён, тестовый администратор имеет верные credentials.",
+          "action": "Запросить список политик по защищённому локальному соединению.",
+          "expected": "Список доступен администратору.",
+          "oracle": "Сравнить ответ с набором политик тестового хранилища."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-POLICY-UPDATE-01",
+      "title": "Применение изменений политики",
+      "boundary_id": "B6",
+      "asset": "Локальное хранилище SQLite",
+      "obligation": "Авторизованное изменение политики в mutable store меняет последующие решения; некорректная политика не принимается.",
+      "priority": "high",
+      "applicability": "ADMIN_SQLITE",
+      "source_refs": [
+        "internal/svc/admin_svc.go",
+        "internal/storage/db/sqlite3/sqlite3.go",
+        "internal/compile/manager.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/api/pages/admin_api.adoc",
+        "docs/modules/configuration/pages/storage.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-POLICY-UPDATE-01-P1",
+          "kind": "positive",
+          "test_profile": "ADMIN_SQLITE",
+          "given": "В SQLite есть тестовая политика с известным решением.",
+          "action": "Авторизованно обновить её и повторить тот же CheckResources после завершения загрузки.",
+          "expected": "Новое решение соответствует новой политике.",
+          "oracle": "Сравнить содержимое хранилища, статус загрузки и ответы до/после."
+        },
+        {
+          "id": "CER-IAM-POLICY-UPDATE-01-N1",
+          "kind": "negative",
+          "test_profile": "ADMIN_SQLITE",
+          "given": "Есть действующая политика; предложенное обновление невалидно.",
+          "action": "Отправить невалидное обновление через Admin API.",
+          "expected": "API сообщает об ошибке; невалидный вариант не становится действующей политикой.",
+          "oracle": "Проверить ответ Admin API, текущую политику и решение CheckResources."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUDIT-LOG-01",
+      "title": "След решения в локальном журнале",
+      "boundary_id": "B7",
+      "asset": "Локальный файл аудита",
+      "obligation": "При включённых decision logs решение и call ID записываются в журнал без исключённых заголовков с секретами.",
+      "priority": "medium",
+      "applicability": "AUDIT_FILE",
+      "source_refs": [
+        "internal/engine/engine.go",
+        "internal/audit/file/log.go",
+        "internal/server/middleware.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/configuration/pages/audit.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-AUDIT-LOG-01-P1",
+          "kind": "positive",
+          "test_profile": "AUDIT_FILE",
+          "given": "Включён локальный file backend и decisionLogsEnabled.",
+          "action": "Выполнить разрешённый и запрещённый CheckResources.",
+          "expected": "Оба решения сопоставимы с отдельными записями по cerbosCallId.",
+          "oracle": "Сверить ответы и NDJSON журнал по call ID и эффектам."
+        },
+        {
+          "id": "CER-IAM-AUDIT-LOG-01-N1",
+          "kind": "negative",
+          "test_profile": "AUDIT_FILE",
+          "given": "Запрос несёт тестовый чувствительный заголовок, исключённый настройкой excludeMetadataKeys.",
+          "action": "Выполнить проверку и прочитать локальный журнал.",
+          "expected": "Исключённый заголовок отсутствует в записи.",
+          "oracle": "Проверить настройки фильтра и поля NDJSON записи."
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-API-PARITY-01",
+      "title": "Одинаковое решение через интерфейсы",
+      "boundary_id": "B5",
+      "asset": "HTTP, gRPC и AuthZEN",
+      "obligation": "Эквивалентные запросы к локальному PDP должны давать одинаковые булевы решения при согласованном сопоставлении полей.",
+      "priority": "medium",
+      "applicability": "API_LOCAL",
+      "source_refs": [
+        "internal/server/server.go",
+        "internal/svc/cerbos_svc.go",
+        "internal/svc/authzen_svc.go"
+      ],
+      "documentation_refs": [
+        "docs/modules/api/pages/index.adoc"
+      ],
+      "scenarios": [
+        {
+          "id": "CER-IAM-API-PARITY-01-P1",
+          "kind": "positive",
+          "test_profile": "API_LOCAL",
+          "given": "Одна и та же разрешённая операция представима в CheckResources HTTP/gRPC и AuthZEN.",
+          "action": "Запросить её через три локальных интерфейса.",
+          "expected": "Все интерфейсы сообщают разрешение.",
+          "oracle": "Сопоставить нормализованные входы и эффекты/decision для каждого интерфейса."
+        },
+        {
+          "id": "CER-IAM-API-PARITY-01-N1",
+          "kind": "negative",
+          "test_profile": "API_LOCAL",
+          "given": "Одна и та же операция не разрешена политикой.",
+          "action": "Запросить её через те же интерфейсы.",
+          "expected": "Все интерфейсы сообщают отказ.",
+          "oracle": "Сопоставить нормализованные входы и отказы без опоры на формат ответа."
+        }
+      ]
+    }
+  ],
+  "known_behavior_to_track": [
+    {
+      "area": "PlanResources при strictEvaluation и отсутствующих атрибутах",
+      "note": "В репозитории уже отмечено известное расхождение Plan/Check, а исходный тест пропускается. Сценарии PLAN-CHECK в каталоге ограничены полными входами; статус исходного теста приводится отдельно и не меняет результат 48 сценариев.",
+      "source_refs": [
+        "internal/ruletable/plan_check_equivalence_test.go"
+      ]
+    },
+    {
+      "area": "JWT auxData",
+      "note": "Проверка JWT в PDP не заменяет аутентификацию caller на стороне приложения или gateway.",
+      "documentation_refs": [
+        "docs/modules/configuration/pages/auxdata.adoc"
+      ]
+    },
+    {
+      "area": "Файловый backend аудита",
+      "note": "Файловый журнал читается как NDJSON; Admin API не умеет запрашивать записи этого backend.",
+      "documentation_refs": [
+        "docs/modules/configuration/pages/audit.adoc"
+      ]
+    }
+  ],
+  "counts": {
+    "boundaries": 7,
+    "matrices": 18,
+    "scenarios": 48,
+    "positive_scenarios": 22,
+    "negative_scenarios": 26
+  }
+}
