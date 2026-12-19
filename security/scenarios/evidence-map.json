@@ -1,0 +1,652 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "CER-IAM-POLICY-MATCH-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "reader",
+          "expected_actions": [
+            {
+              "resource_id": "doc-1",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        },
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_51"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-POLICY-MATCH-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_08"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-POLICY-MATCH-01-N2",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "reader",
+          "expected_actions": [
+            {
+              "resource_id": "doc-1",
+              "action": "edit",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        },
+        {
+          "kind": "live_check",
+          "name": "missing-policy",
+          "expected_actions": [
+            {
+              "resource_id": "doc-2",
+              "action": "view",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-CONFLICT-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "cross-role-allow",
+          "expected_actions": [
+            {
+              "resource_id": "doc-3",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-CONFLICT-01-N1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "same-role-deny",
+          "expected_actions": [
+            {
+              "resource_id": "doc-3",
+              "action": "approve",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-DERIVED-ROLE-01-P1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_01"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-DERIVED-ROLE-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_03"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-DERIVED-ROLE-01-N2",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/compile",
+          "test": "TestCompile/scoped_rp_missing_import"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PRINCIPAL-POLICY-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "principal-overrides-and-fallback",
+          "expected_actions": [
+            {
+              "resource_id": "doc-6",
+              "action": "approve",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PRINCIPAL-POLICY-01-N1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "principal-overrides-and-fallback",
+          "expected_actions": [
+            {
+              "resource_id": "doc-6",
+              "action": "view",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PRINCIPAL-POLICY-01-P2",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "principal-overrides-and-fallback",
+          "expected_actions": [
+            {
+              "resource_id": "doc-6",
+              "action": "edit",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-POLICY-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "role-both-allow",
+          "expected_actions": [
+            {
+              "resource_id": "doc-4",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-POLICY-01-N1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "role-list-excludes",
+          "expected_actions": [
+            {
+              "resource_id": "doc-4",
+              "action": "edit",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ROLE-POLICY-01-N2",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "role-cannot-grant",
+          "expected_actions": [
+            {
+              "resource_id": "doc-5",
+              "action": "edit",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-OVERRIDE-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "scoped-override-and-fallback",
+          "expected_actions": [
+            {
+              "resource_id": "doc-7",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-OVERRIDE-01-N1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "scoped-override-and-fallback",
+          "expected_actions": [
+            {
+              "resource_id": "doc-7",
+              "action": "edit",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-OVERRIDE-01-P2",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "scoped-override-and-fallback",
+          "expected_actions": [
+            {
+              "resource_id": "doc-7",
+              "action": "share",
+              "effect": "EFFECT_ALLOW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-CONSENT-01-P1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_25"
+        },
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_29"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-CONSENT-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_25"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-CONSENT-01-N2",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_25"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-LOOKUP-01-P1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_10"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-LOOKUP-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_40"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCOPE-LOOKUP-01-P2",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_39"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-CEL-ERROR-01-P1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_53"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-CEL-ERROR-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_53"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-CEL-ERROR-01-N2",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_55"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCHEMA-01-P1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_43"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCHEMA-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_46"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-SCHEMA-01-P2",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestCheck/case_45"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-BATCH-LIMIT-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "mixed-batch",
+          "expected_actions": [
+            {
+              "resource_id": "doc-1",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            },
+            {
+              "resource_id": "doc-2",
+              "action": "view",
+              "effect": "EFFECT_DENY"
+            }
+          ]
+        },
+        {
+          "kind": "native_test",
+          "package": "internal/server",
+          "test": "TestServer/store=disk/api/with_tls/tcp/grpc/check_resources/cr_case_00"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-BATCH-LIMIT-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/server",
+          "test": "TestServer/store=disk/api/with_tls/tcp/grpc/check_resources/cr_invalid_case_03"
+        },
+        {
+          "kind": "native_test",
+          "package": "internal/server",
+          "test": "TestServer/store=disk/api/with_tls/tcp/grpc/check_resources/cr_invalid_case_04"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PLAN-CHECK-01-P1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/ruletable",
+          "test": "TestPlanCheckEquivalence"
+        },
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestQueryPlan"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-PLAN-CHECK-01-N1",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/ruletable",
+          "test": "TestPlanCheckEquivalence"
+        },
+        {
+          "kind": "native_test",
+          "package": "internal/engine",
+          "test": "TestQueryPlan"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUX-JWT-01-P1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "jwt-smoke-results.json",
+          "expected_fields": {
+            "valid_token_status": 200,
+            "valid_effect": "EFFECT_ALLOW"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUX-JWT-01-N1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "jwt-smoke-results.json",
+          "expected_fields": {
+            "altered_token_status": 400
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUX-JWT-01-N2",
+      "evidence": [
+        {
+          "kind": "native_test",
+          "package": "internal/auxdata",
+          "test": "TestExtract_MultipleKeySets/Expired/local_file"
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ADMIN-ACCESS-01-N1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "smoke-results.json",
+          "expected_fields": {
+            "admin_disabled_status": 404
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ADMIN-ACCESS-01-N2",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "admin-smoke-results.json",
+          "expected_fields": {
+            "without_credentials": 401,
+            "wrong_credentials": 401
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-ADMIN-ACCESS-01-P1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "admin-smoke-results.json",
+          "expected_fields": {
+            "valid_credentials": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-POLICY-UPDATE-01-P1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "admin-smoke-results.json",
+          "expected_fields": {
+            "before_update": "EFFECT_DENY",
+            "update_status": 200,
+            "after_update": "EFFECT_ALLOW"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-POLICY-UPDATE-01-N1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "admin-smoke-results.json",
+          "expected_fields": {
+            "invalid_update_status": 400,
+            "after_invalid_update": "EFFECT_ALLOW"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUDIT-LOG-01-P1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "reader",
+          "expected_actions": [
+            {
+              "resource_id": "doc-1",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            }
+          ],
+          "audit_kinds": [
+            "access",
+            "decision"
+          ]
+        },
+        {
+          "kind": "live_check",
+          "name": "guest",
+          "expected_actions": [
+            {
+              "resource_id": "doc-1",
+              "action": "view",
+              "effect": "EFFECT_DENY"
+            }
+          ],
+          "audit_kinds": [
+            "access",
+            "decision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-AUDIT-LOG-01-N1",
+      "evidence": [
+        {
+          "kind": "live_check",
+          "name": "reader",
+          "expected_actions": [
+            {
+              "resource_id": "doc-1",
+              "action": "view",
+              "effect": "EFFECT_ALLOW"
+            }
+          ],
+          "audit_kinds": [
+            "access",
+            "decision"
+          ],
+          "excluded_header_absent": true
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-API-PARITY-01-P1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "api-parity-results.json",
+          "expected_fields": {
+            "reader": {
+              "http": true,
+              "grpc": true,
+              "authzen": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "CER-IAM-API-PARITY-01-N1",
+      "evidence": [
+        {
+          "kind": "observed_values",
+          "file": "api-parity-results.json",
+          "expected_fields": {
+            "guest": {
+              "http": false,
+              "grpc": false,
+              "authzen": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+apiVersion: api.cerbos.dev/v1
+principalPolicy:
+  principal: audit_person
+  version: default
+  rules:
+    - resource: audit_principal_resource
+      actions:
+        - action: approve
+          effect: EFFECT_ALLOW
+        - action: view
+          effect: EFFECT_DENY
