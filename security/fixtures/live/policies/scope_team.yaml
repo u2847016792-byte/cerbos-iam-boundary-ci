@@ -7,6 +7,6 @@ resourcePolicy:
     - actions: [view]
       effect: EFFECT_ALLOW
       roles: [member]
-    - actions: [edit]
+    - actions: [edit, share]
       effect: EFFECT_DENY
       roles: [member]
