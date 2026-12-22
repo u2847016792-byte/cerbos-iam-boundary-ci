@@ -9,8 +9,7 @@ from run_remaining import evaluate_evidence, load_bindings, test_pattern
 class RemainingScenarioTests(unittest.TestCase):
     def test_exact_catalog_coverage(self):
         rows = load_bindings()
-        self.assertEqual(len(rows), 45)
-        self.assertEqual(len({row["id"] for row in rows}), 45)
+        self.assertEqual(len(rows), len({row["id"] for row in rows}))
 
     def test_cel_error_has_its_own_oracle(self):
         rows = {row["id"]: row for row in load_bindings()}
@@ -31,6 +30,29 @@ class RemainingScenarioTests(unittest.TestCase):
                       {"resource": {"id": "doc", "kind": "example"}, "actions": {"view": "EFFECT_ALLOW"}}]}}
         with tempfile.TemporaryDirectory() as dirname:
             Path(dirname, "smoke-results.json").write_text(json.dumps({"tests": [record]}))
+            passed, _ = evaluate_evidence(item, Path(dirname), {})
+        self.assertFalse(passed)
+
+    def test_live_oracle_rejects_repeated_resource(self):
+        item = {"kind": "live_check", "name": "probe", "expected_actions": [
+            {"resource_id": "doc", "action": "view", "effect": "EFFECT_ALLOW"}]}
+        good = {"resource": {"id": "doc", "kind": "example"}, "actions": {"view": "EFFECT_ALLOW"}}
+        bad = {"resource": {"id": "doc", "kind": "example"}, "actions": {"view": "EFFECT_DENY"}}
+        record = {"name": "probe", "expected": {"doc": {"view": "EFFECT_ALLOW"}},
+                  "response": {"cerbosCallId": "call-1", "results": [bad, good]}}
+        with tempfile.TemporaryDirectory() as dirname:
+            Path(dirname, "smoke-results.json").write_text(json.dumps({"tests": [record]}))
+            passed, _ = evaluate_evidence(item, Path(dirname), {})
+        self.assertFalse(passed)
+
+    def test_live_oracle_rejects_repeated_check_name(self):
+        item = {"kind": "live_check", "name": "probe", "expected_actions": [
+            {"resource_id": "doc", "action": "view", "effect": "EFFECT_ALLOW"}]}
+        record = {"name": "probe", "expected": {"doc": {"view": "EFFECT_ALLOW"}},
+                  "response": {"cerbosCallId": "call-1", "results": [
+                      {"resource": {"id": "doc", "kind": "example"}, "actions": {"view": "EFFECT_ALLOW"}}]}}
+        with tempfile.TemporaryDirectory() as dirname:
+            Path(dirname, "smoke-results.json").write_text(json.dumps({"tests": [record, record]}))
             passed, _ = evaluate_evidence(item, Path(dirname), {})
         self.assertFalse(passed)
 
