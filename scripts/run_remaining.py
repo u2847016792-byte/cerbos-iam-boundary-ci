@@ -180,17 +180,23 @@ def run_native(rows, source, go_tool, work, environment):
         log_path.rename(path)
         step["log"] = str(path.relative_to(work.parent))
         steps.append(step)
-        seen = set()
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if event.get("Action") == "pass" and event.get("Package", "").endswith("/" + package):
-                seen.add(event.get("Test"))
+        seen = passed_native_tests(path.read_text(encoding="utf-8", errors="replace").splitlines(), package)
         for test in tests:
             passes[(package, test)] = step["exit_code"] == 0 and test in seen
     return steps, passes
+
+
+def passed_native_tests(lines, package):
+    """Return exact passed Go test names from a native JSONL stream."""
+    seen = set()
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("Action") == "pass" and event.get("Package", "").endswith("/" + package):
+            seen.add(event.get("Test"))
+    return seen
 
 
 def compare_fields(actual, expected):
@@ -215,11 +221,24 @@ def evaluate_evidence(item, work, native_passes):
         if not path.is_file():
             return False, "missing smoke-results.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        row = next((r for r in data["tests"] if r["name"] == item["name"]), None)
-        if row is None:
-            return False, f"missing live check {item['name']}"
-        results = row["response"].get("results", [])
-        actual = {r["resource"]["id"]: r["actions"] for r in results}
+        tests = data.get("tests")
+        if not isinstance(tests, list):
+            return False, "invalid live check list"
+        matching = [r for r in tests if isinstance(r, dict) and r.get("name") == item["name"]]
+        if len(matching) != 1:
+            return False, f"expected one live check {item['name']}, found {len(matching)}"
+        row = matching[0]
+        response = row.get("response")
+        if not isinstance(response, dict) or not isinstance(response.get("results"), list):
+            return False, f"invalid live response {item['name']}"
+        actual = {}
+        for result in response["results"]:
+            if not isinstance(result, dict) or not isinstance(result.get("resource"), dict) or not isinstance(result.get("actions"), dict):
+                return False, f"invalid result in live check {item['name']}"
+            resource_id = result["resource"].get("id")
+            if not isinstance(resource_id, str) or resource_id in actual:
+                return False, f"invalid or repeated resource ID in live check {item['name']}"
+            actual[resource_id] = result["actions"]
         okay = bool(row["response"].get("cerbosCallId")) and actual == row["expected"]
         for assertion in item["expected_actions"]:
             okay = okay and actual.get(assertion["resource_id"], {}).get(assertion["action"]) == assertion["effect"]
@@ -275,17 +294,22 @@ def run(binary, source, output, first_report, go_tool):
             checks.append({"kind": item["kind"], "passed": passed, "description": description})
         results.append({"scenario_id": row["id"], "status": "PASS" if all(c["passed"] for c in checks) else "FAIL", "evidence": checks})
     all_results = [*first["results"], *results]
+    expected_ids = first_ids | {row["id"] for row in rows}
+    actual_ids = [result["scenario_id"] for result in all_results]
     report = {
         "cerbos_revision": pin,
         "cerbos_binary_sha256": digest.hexdigest(),
-        "expected_count": len(first_ids) + len(rows),
+        "expected_count": len(expected_ids),
         "passed_count": sum(r["status"] == "PASS" for r in all_results),
         "failed_count": sum(r["status"] == "FAIL" for r in all_results),
         "steps": steps,
         "errors": errors,
         "results": all_results,
     }
-    report["complete"] = report["expected_count"] == 48 and report["passed_count"] == 48 and not errors and all(s["exit_code"] == 0 for s in steps)
+    report["complete"] = (len(actual_ids) == len(expected_ids)
+                          and set(actual_ids) == expected_ids
+                          and report["passed_count"] == len(expected_ids)
+                          and not errors and all(s["exit_code"] == 0 for s in steps))
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
 

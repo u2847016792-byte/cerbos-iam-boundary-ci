@@ -1,0 +1,628 @@
+{
+  "schema_version": 1,
+  "title": "Cerbos IAM matrix evidence sensitivity probes",
+  "mutations": [
+    {
+      "id": "M01",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-DEFAULT-DENY-01",
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-N1",
+      "item_index": null,
+      "operator": "flip_effect",
+      "fault": "Запрет без разрешающей политики: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "261b7b125eb1232a6187ecf08150ce567ca0e7a71fc84b75be367874319927bc"
+    },
+    {
+      "id": "M02",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-DEFAULT-DENY-01",
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-N2",
+      "item_index": null,
+      "operator": "flip_effect",
+      "fault": "Запрет без разрешающей политики: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "f1392bd7dcd9269b92eca179bd27e9fa0a0c3e681d8209443c6f57452682ca9f"
+    },
+    {
+      "id": "M03",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-DEFAULT-DENY-01",
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-P1",
+      "item_index": null,
+      "operator": "flip_effect",
+      "fault": "Запрет без разрешающей политики: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "415f631073e792e0123e34ecd88cad09341e3e2169c8c5ed22f8a0bd15ee4f07"
+    },
+    {
+      "id": "M04",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-POLICY-MATCH-01",
+      "scenario_id": "CER-IAM-POLICY-MATCH-01-P1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Привязка политики к виду, версии и действию: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "49add4581edc8c7b0eb2034247b27b5a2689073a441fee6e0896ec48784d8147",
+      "assertion_index": 0
+    },
+    {
+      "id": "M05",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-POLICY-MATCH-01",
+      "scenario_id": "CER-IAM-POLICY-MATCH-01-N1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Привязка политики к виду, версии и действию: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "016c51e78dae9f828071a4aeac7fdb7608252a9bc419ef289e008e8a9906a018"
+    },
+    {
+      "id": "M06",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-POLICY-MATCH-01",
+      "scenario_id": "CER-IAM-POLICY-MATCH-01-N2",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Привязка политики к виду, версии и действию: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "29a0bf48dc1a323146ec807c0c89b6c0851525b4651e883f26f503b14c0fe061",
+      "assertion_index": 0
+    },
+    {
+      "id": "M07",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ROLE-CONFLICT-01",
+      "scenario_id": "CER-IAM-ROLE-CONFLICT-01-P1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Конфликт ALLOW и DENY между ролями: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "9087dcb8e88c614c8e32a464ab87e0800a12b2dfc1c498a39008f6356163620e",
+      "assertion_index": 0
+    },
+    {
+      "id": "M08",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ROLE-CONFLICT-01",
+      "scenario_id": "CER-IAM-ROLE-CONFLICT-01-N1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Конфликт ALLOW и DENY между ролями: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "f9ab56f033d7c04d8c0463783be5b0f5f221d7833a2571d923e93340f036914b",
+      "assertion_index": 0
+    },
+    {
+      "id": "M09",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-DERIVED-ROLE-01",
+      "scenario_id": "CER-IAM-DERIVED-ROLE-01-P1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Активация производной роли: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "1e2e9d02557dd8435d39241384ef3a2198eb08bc402709f39aee8fa89797de3a"
+    },
+    {
+      "id": "M10",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-DERIVED-ROLE-01",
+      "scenario_id": "CER-IAM-DERIVED-ROLE-01-N1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Активация производной роли: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "b959b063f9f9a7b3302fc23296bcc9d2eabf24bad002c1a0cd67de14131c304b"
+    },
+    {
+      "id": "M11",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-DERIVED-ROLE-01",
+      "scenario_id": "CER-IAM-DERIVED-ROLE-01-N2",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Активация производной роли: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "baef6ba2e2cedf2660a97cd01578beb3ce721763a443566ada7b62392105a2f3"
+    },
+    {
+      "id": "M12",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-PRINCIPAL-POLICY-01",
+      "scenario_id": "CER-IAM-PRINCIPAL-POLICY-01-P1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Приоритет личной политики: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "e2893936c1867d9facb90ebeb3545ad297b65cabcabac33fe098583e697b67ee",
+      "assertion_index": 0
+    },
+    {
+      "id": "M13",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-PRINCIPAL-POLICY-01",
+      "scenario_id": "CER-IAM-PRINCIPAL-POLICY-01-N1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Приоритет личной политики: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "6b7b115c72bbc6ae442888c879c07595ad1606d28cfc93714c46239f63033c3b",
+      "assertion_index": 0
+    },
+    {
+      "id": "M14",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-PRINCIPAL-POLICY-01",
+      "scenario_id": "CER-IAM-PRINCIPAL-POLICY-01-P2",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Приоритет личной политики: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "f84e1d605c8e0f6c153ad56ba0182d34b3f12020bab4bc7932283497f1f06ea0",
+      "assertion_index": 0
+    },
+    {
+      "id": "M15",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ROLE-POLICY-01",
+      "scenario_id": "CER-IAM-ROLE-POLICY-01-P1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Ограничение разрешений политикой роли: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "2adace8165b6be471fbfd56bdc842de7faebbaab41e5e4fa8a83d7413d4e4e7a",
+      "assertion_index": 0
+    },
+    {
+      "id": "M16",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ROLE-POLICY-01",
+      "scenario_id": "CER-IAM-ROLE-POLICY-01-N1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Ограничение разрешений политикой роли: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "8e49b19500277be4e94d3bf69937e452fa23eb463d63ad394c80e98a8ed93b9c",
+      "assertion_index": 0
+    },
+    {
+      "id": "M17",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ROLE-POLICY-01",
+      "scenario_id": "CER-IAM-ROLE-POLICY-01-N2",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Ограничение разрешений политикой роли: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "75de8df99db090fe3693e34ec53888afb3cf26a0399f725d7d6eaa193cb3d4ce",
+      "assertion_index": 0
+    },
+    {
+      "id": "M18",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-OVERRIDE-01",
+      "scenario_id": "CER-IAM-SCOPE-OVERRIDE-01-P1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Решение в дочерней области: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "e7ae0336c7449a138fda10bab80ddec14d7bab513f65d7dd983ec4b42c0fd006",
+      "assertion_index": 0
+    },
+    {
+      "id": "M19",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-OVERRIDE-01",
+      "scenario_id": "CER-IAM-SCOPE-OVERRIDE-01-N1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Решение в дочерней области: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "6c000bb9fd87d3c6fd710eb3b5fd6216d6d63fe34cff04092c9a8a67d26fe64f",
+      "assertion_index": 0
+    },
+    {
+      "id": "M20",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-OVERRIDE-01",
+      "scenario_id": "CER-IAM-SCOPE-OVERRIDE-01-P2",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Решение в дочерней области: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "0c1de68840dc5197d742f821611482a239fe6f4854c57f58dc6d575c2f5a7164",
+      "assertion_index": 0
+    },
+    {
+      "id": "M21",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-CONSENT-01",
+      "scenario_id": "CER-IAM-SCOPE-CONSENT-01-P1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Согласие родительской области: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "bd9b7e27574e1f5d6d42de18e6ba5c9016c37ac1ce2f16494b8ecf01632b6296"
+    },
+    {
+      "id": "M22",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-CONSENT-01",
+      "scenario_id": "CER-IAM-SCOPE-CONSENT-01-N1",
+      "item_index": 0,
+      "operator": "wrong_test",
+      "fault": "Согласие родительской области: Подменить имя штатного теста в событии PASS.",
+      "target_sha256": "8fd6835f0049ea8bc0e59efb860920f16d36dc8999963a0f3730434aec26baba"
+    },
+    {
+      "id": "M23",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-CONSENT-01",
+      "scenario_id": "CER-IAM-SCOPE-CONSENT-01-N2",
+      "item_index": 0,
+      "operator": "wrong_package",
+      "fault": "Согласие родительской области: Подменить пакет штатного теста в событии PASS.",
+      "target_sha256": "06170f9b91175e42a3f9117498e4913165390f8e45cfcbd761afafd75ba781b2"
+    },
+    {
+      "id": "M24",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-LOOKUP-01",
+      "scenario_id": "CER-IAM-SCOPE-LOOKUP-01-P1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Точное совпадение и мягкий поиск scope: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "2547b649fe46caf14f86c6914d90ab6e3781b20bfca3922e10fbf956675773e5"
+    },
+    {
+      "id": "M25",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-LOOKUP-01",
+      "scenario_id": "CER-IAM-SCOPE-LOOKUP-01-N1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Точное совпадение и мягкий поиск scope: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "64b7a41e8a3e64d910dc9f1286e1d0352ec8b7c5eb078373ab1e5671efe32069"
+    },
+    {
+      "id": "M26",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCOPE-LOOKUP-01",
+      "scenario_id": "CER-IAM-SCOPE-LOOKUP-01-P2",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Точное совпадение и мягкий поиск scope: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "5c245b3bc9f9e9d19d79295e6b7a160670ad2ac56646b49f73ed6d8e1c061ee5"
+    },
+    {
+      "id": "M27",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-CEL-ERROR-01",
+      "scenario_id": "CER-IAM-CEL-ERROR-01-P1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Ошибка вычисления условия: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "aa35e66e4876fa6ccbb951a9b78b54bae97d8c2df71b77114ed8b08aa9930b26"
+    },
+    {
+      "id": "M28",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-CEL-ERROR-01",
+      "scenario_id": "CER-IAM-CEL-ERROR-01-N1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Ошибка вычисления условия: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "7649e1494a670c0c2879d086dd7613813265e254ba50293040108cac8db821ea"
+    },
+    {
+      "id": "M29",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-CEL-ERROR-01",
+      "scenario_id": "CER-IAM-CEL-ERROR-01-N2",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Ошибка вычисления условия: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "041a3c6679674bd2deb6acd5231a7890e544a14cee278d1998d8df7fd142efb3"
+    },
+    {
+      "id": "M30",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCHEMA-01",
+      "scenario_id": "CER-IAM-SCHEMA-01-P1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Проверка формы входных атрибутов: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "55b75763b283c967e5ada5703d5466f2e37f05cc080c062bbd64ca8f07653700"
+    },
+    {
+      "id": "M31",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCHEMA-01",
+      "scenario_id": "CER-IAM-SCHEMA-01-N1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Проверка формы входных атрибутов: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "c989fad9be320273a31346442c770199edafa714d6e1886116f589cb44cd0a84"
+    },
+    {
+      "id": "M32",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-SCHEMA-01",
+      "scenario_id": "CER-IAM-SCHEMA-01-P2",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Проверка формы входных атрибутов: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "4110edc5157f8dfffab2e743ab0fb9020a0479295e91c385d3214829a6b974dc"
+    },
+    {
+      "id": "M33",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-BATCH-LIMIT-01",
+      "scenario_id": "CER-IAM-BATCH-LIMIT-01-P1",
+      "item_index": 0,
+      "operator": "flip_effect",
+      "fault": "Изоляция результатов и лимиты пакета: Подменить фактический ALLOW/DENY в ответе, сохранив ожидание матрицы.",
+      "target_sha256": "9008e8782df560f06f46510ac3e61ebfed376ab78365a0d7e8909661dc0194ed",
+      "assertion_index": 0
+    },
+    {
+      "id": "M34",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-BATCH-LIMIT-01",
+      "scenario_id": "CER-IAM-BATCH-LIMIT-01-N1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Изоляция результатов и лимиты пакета: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "d13dd3a07fa440dcf40e35580278a083a5ba4f9d3d154f03f14a67bd8a8a3d17"
+    },
+    {
+      "id": "M35",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-PLAN-CHECK-01",
+      "scenario_id": "CER-IAM-PLAN-CHECK-01-P1",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Согласованность PlanResources и CheckResources: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "d97d149c8e3e5e6d14af0717219b1f4d23336793cf80b04c3a33f1309817e6e6"
+    },
+    {
+      "id": "M36",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-PLAN-CHECK-01",
+      "scenario_id": "CER-IAM-PLAN-CHECK-01-N1",
+      "item_index": 0,
+      "operator": "wrong_test",
+      "fault": "Согласованность PlanResources и CheckResources: Подменить имя штатного теста в событии PASS.",
+      "target_sha256": "72acf8aa571f6128a79462f2621698abeab69f9ed676f218b3907654d85fe789"
+    },
+    {
+      "id": "M37",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-AUX-JWT-01",
+      "scenario_id": "CER-IAM-AUX-JWT-01-P1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Проверка JWT во вспомогательных данных: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "fe116a769adbb5b0b63383389af4d5221f244c108ddd80173c062d697118d470"
+    },
+    {
+      "id": "M38",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-AUX-JWT-01",
+      "scenario_id": "CER-IAM-AUX-JWT-01-N1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Проверка JWT во вспомогательных данных: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "4700a0264bb9bc0833c08a578f28d9bbbb37dcc1d2b5a52c3f7b66cc6a610d7e"
+    },
+    {
+      "id": "M39",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-AUX-JWT-01",
+      "scenario_id": "CER-IAM-AUX-JWT-01-N2",
+      "item_index": 0,
+      "operator": "drop_pass",
+      "fault": "Проверка JWT во вспомогательных данных: Удалить событие PASS точного штатного теста из JSONL.",
+      "target_sha256": "31d15dbebba39a189113e940e38c073a7913529b657bfff4f705c0c1cce5225d"
+    },
+    {
+      "id": "M40",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ADMIN-ACCESS-01",
+      "scenario_id": "CER-IAM-ADMIN-ACCESS-01-N1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Доступ к Admin API: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "4721cd4ae391b54a92c439e03eb9d7cb1ec7999fba1e785353d29857603b339c"
+    },
+    {
+      "id": "M41",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ADMIN-ACCESS-01",
+      "scenario_id": "CER-IAM-ADMIN-ACCESS-01-N2",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Доступ к Admin API: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "e02b48b55bfd2db72c6665480ac3b2b6bde33f013368b91f3ecd62e6de145026"
+    },
+    {
+      "id": "M42",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-ADMIN-ACCESS-01",
+      "scenario_id": "CER-IAM-ADMIN-ACCESS-01-P1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Доступ к Admin API: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "e565580cbc4eb91e10c0d6e6f67617de764ea3d021bcb0ce97fcb30e21cd6c21"
+    },
+    {
+      "id": "M43",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-POLICY-UPDATE-01",
+      "scenario_id": "CER-IAM-POLICY-UPDATE-01-P1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Применение изменений политики: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "d6ba72ae361e7d789fad9bd9f593f219327ac468866a6741bbb3afcb2b462c07"
+    },
+    {
+      "id": "M44",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-POLICY-UPDATE-01",
+      "scenario_id": "CER-IAM-POLICY-UPDATE-01-N1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Применение изменений политики: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "df84d565893a76e153d58a3cdd8ad95e3cf1178262ed5791db088e0ac5b60f4f"
+    },
+    {
+      "id": "M45",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-AUDIT-LOG-01",
+      "scenario_id": "CER-IAM-AUDIT-LOG-01-P1",
+      "item_index": 0,
+      "operator": "drop_action",
+      "fault": "След решения в локальном журнале: Удалить проверяемое действие из ответа PDP.",
+      "target_sha256": "5c7addfcbb7d3faffcbc83e0d8496463a421aaa77e0d859b255ba15b6f0eeefb",
+      "assertion_index": 0
+    },
+    {
+      "id": "M46",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-AUDIT-LOG-01",
+      "scenario_id": "CER-IAM-AUDIT-LOG-01-N1",
+      "item_index": 0,
+      "operator": "drop_call_id",
+      "fault": "След решения в локальном журнале: Удалить идентификатор вызова из живого ответа.",
+      "target_sha256": "d88b9521ccbc699ad74fe659ba0b8c3330bf07262092c4b70ce8262a30cb8648",
+      "assertion_index": 0
+    },
+    {
+      "id": "M47",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-API-PARITY-01",
+      "scenario_id": "CER-IAM-API-PARITY-01-P1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Одинаковое решение через интерфейсы: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "79add3dd3d06ed57a0339475d8d9b428a80e21458e69ed50929eca347580552a"
+    },
+    {
+      "id": "M48",
+      "campaign": "scenario",
+      "matrix_id": "CER-IAM-API-PARITY-01",
+      "scenario_id": "CER-IAM-API-PARITY-01-N1",
+      "item_index": 0,
+      "operator": "alter_leaf",
+      "fault": "Одинаковое решение через интерфейсы: Изменить проверяемое фактическое поле в JSON-доказательстве.",
+      "target_sha256": "5bb30b498ef2ea77b8b143ea788cb77c6b39a6ce1d0ba5d72e80882cfcec7d16"
+    },
+    {
+      "id": "M49",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-DEFAULT-DENY-01",
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-P1",
+      "item_index": null,
+      "operator": "duplicate_result",
+      "fault": "Запрет без разрешающей политики: Добавить второй результат ресурса в ответ PDP.",
+      "target_sha256": "415f631073e792e0123e34ecd88cad09341e3e2169c8c5ed22f8a0bd15ee4f07"
+    },
+    {
+      "id": "M50",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-DEFAULT-DENY-01",
+      "scenario_id": "CER-IAM-DEFAULT-DENY-01-N1",
+      "item_index": null,
+      "operator": "wrong_resource",
+      "fault": "Запрет без разрешающей политики: Подменить ID ресурса в ответе на другой.",
+      "target_sha256": "261b7b125eb1232a6187ecf08150ce567ca0e7a71fc84b75be367874319927bc"
+    },
+    {
+      "id": "M51",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-POLICY-MATCH-01",
+      "scenario_id": "CER-IAM-POLICY-MATCH-01-P1",
+      "item_index": 0,
+      "operator": "wrong_resource",
+      "fault": "Привязка политики к виду, версии и действию: Подменить ID ресурса в ответе на другой.",
+      "target_sha256": "49add4581edc8c7b0eb2034247b27b5a2689073a441fee6e0896ec48784d8147",
+      "assertion_index": 0
+    },
+    {
+      "id": "M52",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-ROLE-CONFLICT-01",
+      "scenario_id": "CER-IAM-ROLE-CONFLICT-01-P1",
+      "item_index": 0,
+      "operator": "extra_action",
+      "fault": "Конфликт ALLOW и DENY между ролями: Добавить в ответ разрешение незапрошенного действия.",
+      "target_sha256": "9087dcb8e88c614c8e32a464ab87e0800a12b2dfc1c498a39008f6356163620e",
+      "assertion_index": 0
+    },
+    {
+      "id": "M53",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-PRINCIPAL-POLICY-01",
+      "scenario_id": "CER-IAM-PRINCIPAL-POLICY-01-P1",
+      "item_index": 0,
+      "operator": "duplicate_result_bad_first",
+      "fault": "Приоритет личной политики: Добавить перед верным результатом дубликат ресурса с неверным эффектом.",
+      "target_sha256": "e2893936c1867d9facb90ebeb3545ad297b65cabcabac33fe098583e697b67ee",
+      "assertion_index": 0
+    },
+    {
+      "id": "M54",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-SCOPE-OVERRIDE-01",
+      "scenario_id": "CER-IAM-SCOPE-OVERRIDE-01-P1",
+      "item_index": 0,
+      "operator": "duplicate_result_bad_first",
+      "fault": "Решение в дочерней области: Добавить перед верным результатом дубликат ресурса с неверным эффектом.",
+      "target_sha256": "e7ae0336c7449a138fda10bab80ddec14d7bab513f65d7dd983ec4b42c0fd006",
+      "assertion_index": 0
+    },
+    {
+      "id": "M55",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-BATCH-LIMIT-01",
+      "scenario_id": "CER-IAM-BATCH-LIMIT-01-P1",
+      "item_index": 0,
+      "operator": "drop_result",
+      "fault": "Изоляция результатов и лимиты пакета: Удалить результат проверяемого ресурса из ответа.",
+      "target_sha256": "9008e8782df560f06f46510ac3e61ebfed376ab78365a0d7e8909661dc0194ed",
+      "assertion_index": 0
+    },
+    {
+      "id": "M56",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-AUX-JWT-01",
+      "scenario_id": "CER-IAM-AUX-JWT-01-P1",
+      "item_index": 0,
+      "operator": "type_flip",
+      "fault": "Проверка JWT во вспомогательных данных: Изменить тип проверяемого поля в JSON-доказательстве.",
+      "target_sha256": "fe116a769adbb5b0b63383389af4d5221f244c108ddd80173c062d697118d470"
+    },
+    {
+      "id": "M57",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-ADMIN-ACCESS-01",
+      "scenario_id": "CER-IAM-ADMIN-ACCESS-01-N2",
+      "item_index": 0,
+      "operator": "drop_leaf",
+      "fault": "Доступ к Admin API: Удалить проверяемое поле из JSON-доказательства.",
+      "target_sha256": "e02b48b55bfd2db72c6665480ac3b2b6bde33f013368b91f3ecd62e6de145026"
+    },
+    {
+      "id": "M58",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-AUDIT-LOG-01",
+      "scenario_id": "CER-IAM-AUDIT-LOG-01-N1",
+      "item_index": 0,
+      "operator": "duplicate_test_bad_second",
+      "fault": "След решения в локальном журнале: Добавить после верной записи дубликат live-проверки с неверным эффектом.",
+      "target_sha256": "d88b9521ccbc699ad74fe659ba0b8c3330bf07262092c4b70ce8262a30cb8648",
+      "assertion_index": 0
+    },
+    {
+      "id": "M59",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-PLAN-CHECK-01",
+      "scenario_id": "CER-IAM-PLAN-CHECK-01-P1",
+      "item_index": 0,
+      "operator": "wrong_package",
+      "fault": "Согласованность PlanResources и CheckResources: Подменить пакет штатного теста в событии PASS.",
+      "target_sha256": "d97d149c8e3e5e6d14af0717219b1f4d23336793cf80b04c3a33f1309817e6e6"
+    },
+    {
+      "id": "M60",
+      "campaign": "edge",
+      "matrix_id": "CER-IAM-API-PARITY-01",
+      "scenario_id": "CER-IAM-API-PARITY-01-P1",
+      "item_index": 0,
+      "operator": "drop_leaf",
+      "fault": "Одинаковое решение через интерфейсы: Удалить проверяемое поле из JSON-доказательства.",
+      "target_sha256": "79add3dd3d06ed57a0339475d8d9b428a80e21458e69ed50929eca347580552a"
+    }
+  ]
+}

@@ -31,6 +31,7 @@ jobs:
           go test ./...
           python3 -m unittest discover -s scripts -p 'test_*.py'
           go run ./cmd/matrixci validate
+          python3 scripts/run_mutations.py validate
 
       - name: Read pinned Cerbos revision
         id: pin
@@ -113,13 +114,21 @@ jobs:
             --source-dir upstream/cerbos \
             --output artifacts/default-deny-results.json
 
-      - name: Run remaining 45 IAM scenarios
+      - name: Run remaining IAM scenarios
         run: |
           python3 scripts/run_remaining.py \
             --binary artifacts/cerbos \
             --source-dir upstream/cerbos \
             --first-report artifacts/default-deny-results.json \
             --output artifacts/full-iam-results.json
+
+      - name: Check matrix mutation sensitivity
+        run: |
+          python3 scripts/run_mutations.py run \
+            --first-report artifacts/default-deny-results.json \
+            --full-report artifacts/full-iam-results.json \
+            --evidence-dir artifacts/remaining-evidence \
+            --output artifacts/mutation-results.json
 
       - name: Upload source inventory and matrix evidence
         if: always()
@@ -134,6 +143,7 @@ jobs:
             artifacts/default-deny-results.json
             artifacts/default-deny-server.log
             artifacts/full-iam-results.json
+            artifacts/mutation-results.json
             artifacts/remaining-evidence/*.json
             artifacts/remaining-evidence/*.jsonl
             artifacts/remaining-evidence/*.log
@@ -143,7 +153,7 @@ jobs:
       - name: Explain scope of this job
         if: always()
         run: |
-          echo 'This job validates 18 matrix definitions, reviews changed Cerbos source units, and attempts all 48 catalog scenarios after coverage review passes.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This job validates the matrix and mutation catalogs, reviews changed Cerbos source units, runs the IAM scenarios, and checks oracle sensitivity on complete fresh evidence.' >> "$GITHUB_STEP_SUMMARY"
           if test -f artifacts/source-review.md; then
             cat artifacts/source-review.md >> "$GITHUB_STEP_SUMMARY"
           else
@@ -153,4 +163,9 @@ jobs:
             python3 -c 'import json; r=json.load(open("artifacts/full-iam-results.json")); print("Scenarios: {} PASS, {} FAIL; complete={}".format(r["passed_count"], r["failed_count"], r["complete"]))' >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'No full scenario report was produced; check failed steps.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if test -f artifacts/mutation-results.json; then
+            python3 -c 'import json; r=json.load(open("artifacts/mutation-results.json")); print("Evidence mutations: {}; complete={}".format(r.get("counts", r.get("error")), r["complete"]))' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Mutation sensitivity did not run; a complete scenario baseline is required.' >> "$GITHUB_STEP_SUMMARY"
           fi
