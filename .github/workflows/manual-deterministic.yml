@@ -73,6 +73,7 @@ jobs:
       - name: Summarize deterministic scenarios
         if: always()
         run: |
+          printf 'Deterministic run ID: %s\n' "$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
           if test -f artifacts/full-iam-results.json; then
             python3 -c 'import json; r=json.load(open("artifacts/full-iam-results.json")); print("Scenarios: {} PASS, {} FAIL; complete={}".format(r["passed_count"], r["failed_count"], r["complete"]))' >> "$GITHUB_STEP_SUMMARY"
             echo 'For a separate mutation check, use this run ID in Manual IAM matrix sensitivity on the same commit.' >> "$GITHUB_STEP_SUMMARY"
