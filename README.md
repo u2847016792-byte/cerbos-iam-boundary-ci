@@ -4,7 +4,7 @@ An independent project that checks IAM behavior in a pinned version of Cerbos. T
 
 ## When CI runs
 
-GitHub Actions runs on pull requests, pushes to `main`, and manual dispatch.
+The full CI runs on pull requests and pushes to `main`. Two separate manual Actions workflows are available for targeted checks.
 
 ## Workflow
 
@@ -16,7 +16,7 @@ GitHub Actions runs on pull requests, pushes to `main`, and manual dispatch.
 6. Check that the matrix oracles reject their catalogued evidence mutations. Every scenario has a version-bound probe; a new or changed scenario requires an updated probe in the same pull request.
 7. A person reviews the pull request. After merge, the same CI runs again on `main`.
 
-To check sensitivity on demand, open **Actions → Manual IAM matrix sensitivity → Run workflow** and select `all` or enter one matrix ID. The workflow gathers fresh local evidence before running the probes. A `KILLED` mutation means the oracle detected the injected evidence change; it does not establish that Cerbos has a vulnerability or that every possible product defect is covered.
+For a manual behavior check, run **Actions → Manual IAM deterministic scenarios** on the desired branch. It runs the IAM scenarios and saves their evidence. To check sensitivity separately, run **Manual IAM matrix sensitivity** on the same commit, enter the deterministic run ID, and select `all` or one matrix ID. Sensitivity reuses that verified evidence; it does not rerun Cerbos. A `KILLED` mutation means the oracle detected the injected evidence change; it does not establish that Cerbos has a vulnerability or that every possible product defect is covered.
 
 `REVIEW_REQUIRED` concerns coverage of changed code. `PASS` and `FAIL` describe executed scenarios. `SKIP` is reserved for a genuinely unavailable prerequisite and does not count as a successful check.
 
