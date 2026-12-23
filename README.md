@@ -1,23 +1,34 @@
 # Cerbos IAM Boundary CI
 
-An independent project that checks IAM behavior in a pinned version of Cerbos. The current catalog contains 18 boundary matrices and 48 scenarios.
+[![Cerbos IAM boundary CI](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/workflows/ci-foundation.yml/badge.svg)](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/workflows/ci-foundation.yml)
 
-## When CI runs
+🛡️ An independent authorization regression project for a [pinned Cerbos PDP revision](security/cerbos-revision.txt). Its **18 boundary matrices** define 48 executable scenarios for policy matching, roles, scopes, JWT auxiliary data, Admin API access, and consistency across decision interfaces. The project tests a local Cerbos server; it does not deploy one.
 
-The full CI runs on pull requests and pushes to `main`. Two separate manual Actions workflows are available for targeted checks.
+A boundary matrix states a rule that must hold at a trust boundary. Positive and negative scenarios check the rule with observable decisions and local evidence. The [matrix catalog](security/matrices/catalog.json) defines the rules and scenario IDs; it is a specification, while run artifacts record the verdicts.
 
-## Workflow
+## Boundary graph
 
-1. Validate the project tooling and scenario catalog.
-2. Review coverage when the pinned Cerbos version changes. An unreviewed change produces `REVIEW_REQUIRED` and must be addressed in the pull request.
-3. Build Cerbos locally from the pinned version.
-4. Run the IAM scenarios, starting with the basic access checks and then the rest of the catalog.
-5. Save results and execution evidence in the GitHub Actions run. A complete successful run requires a result for every catalog scenario.
-6. Check that the matrix oracles reject their catalogued evidence mutations. Every scenario has a version-bound probe; a new or changed scenario requires an updated probe in the same pull request.
-7. A person reviews the pull request. After merge, the same CI runs again on `main`.
+![Cerbos IAM boundary graph with 18 matrices and 48 scenarios](docs/assets/boundary-matrix-graph.png)
 
-For a manual behavior check, run **Actions → Manual IAM deterministic scenarios** on the desired branch. It runs the IAM scenarios and saves their evidence. To check sensitivity separately, run **Manual IAM matrix sensitivity** on the same commit, enter the deterministic run ID, and select `all` or one matrix ID. Sensitivity reuses that verified evidence; it does not rerun Cerbos. A `KILLED` mutation means the oracle detected the injected evidence change; it does not establish that Cerbos has a vulnerability or that every possible product defect is covered.
+Large nodes are IAM matrices. Green dots are positive checks; pink dots are negative probes. Gray links connect matrices within the same declared trust boundary. The graph reflects the 48-scenario catalog and its pinned local result.
 
-`REVIEW_REQUIRED` concerns coverage of changed code. `PASS` and `FAIL` describe executed scenarios. `SKIP` is reserved for a genuinely unavailable prerequisite and does not count as a successful check.
+## Current baseline
 
-This repository implements CI only. It does not deploy Cerbos or provide a CD pipeline.
+| Check | Result at the pinned revision |
+| --- | --- |
+| Live IAM scenarios | **48 PASS · 0 FAIL · 0 SKIP** |
+| Matrix sensitivity | **60 KILLED · 0 SURVIVED** |
+
+The [latest reviewed CI run](https://github.com/u2847016792-byte/cerbos-iam-boundary-ci/actions/runs/51064595873) completed the scenario and mutation gates. The 60 [catalogued mutations](security/mutations/catalog.json) inject controlled changes into test evidence to check whether the matrix oracles notice them. `KILLED` means a test detected the simulated change; it is not a Cerbos vulnerability finding.
+
+## CI flow
+
+`Pull request → catalog validation → source coverage review → build pinned Cerbos → 48 scenarios → mutation sensitivity → evidence and verdict → human review`
+
+The [main workflow](.github/workflows/ci-foundation.yml) runs on pull requests and pushes to `main`. A changed Cerbos revision requires a coverage decision before the behavioral checks. The workflow saves scenario and mutation evidence with the run; an incomplete or failing gate blocks a green result. After merge, the same CI runs again on `main`.
+
+For focused checks, **[Manual IAM deterministic scenarios](.github/workflows/manual-deterministic.yml)** runs the behavior suite. **[Manual IAM matrix sensitivity](.github/workflows/matrix-sensitivity.yml)** checks one matrix or the mutation set against a complete deterministic run on the same commit.
+
+## Scope and limits
+
+The results cover the stated local PDP profiles, not Cerbos Hub or a production integration. The catalog's Plan/Check scenarios use valid, complete attributes. A separate strict missing-attribute case remains outside these 48 scenarios; the green baseline does not close it. `REVIEW_REQUIRED` is a source-coverage decision, while `PASS`, `FAIL`, and justified `SKIP` are scenario outcomes. This repository implements CI only.
